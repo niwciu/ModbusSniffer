@@ -78,8 +78,8 @@ python scripts/build_docs.py
 
 This stages the root changelog, contributing guide and license, runs
 `mkdocs build --strict`, and checks generated local links and images. To preview
-after a successful build, use `python -m http.server 8000 --directory site`
-and open `http://localhost:8000/` and `/pl/`. Check both languages,
+locally, first rebuild with `python scripts/build_docs.py --site-url http://localhost:8000/`, then use `python -m http.server 8000 --directory site`
+and open `http://localhost:8000/` and `/pl/`. The URL override preserves language switching for the preview; release builds use the official Pages base URL. Check both languages,
 mobile widths and light/dark palettes. Use synthetic captures for examples.
 Do not publish development documentation.
 

@@ -38,7 +38,7 @@ Plan rozwoju znajduje się w [przewodniku dla współtwórców](CONTRIBUTING.md)
 - [FAQ i ograniczenia](faq.md)
 - [Przykłady API w Pythonie](api.md)
 
-Strona jest generowana z kodu wydania. Aktualną publiczną wersję znajdziesz w
+Oficjalna strona jest generowana z kodu oznaczonego tagiem wydania; prywatny podgląd może zawierać jeszcze nieopublikowane zmiany. Aktualną publiczną wersję znajdziesz w
 [najnowszym wydaniu](https://github.com/niwciu/ModbusSniffer/releases), a opis zmian
 w [changelogu](CHANGELOG.md).
 

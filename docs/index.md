@@ -38,7 +38,7 @@ Filtering, sorting, search and Modbus TCP are not implemented. See the
 - [FAQ and limitations](faq.md)
 - [Python API examples](api.md)
 
-This website is rebuilt from the released source. Check the
+The official website is rebuilt from tagged release source; a private preview may contain unreleased changes. Check the
 [latest release](https://github.com/niwciu/ModbusSniffer/releases) for the public
 version and [change history](CHANGELOG.md) for details.
 

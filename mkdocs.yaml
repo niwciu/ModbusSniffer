@@ -1,6 +1,6 @@
 site_name: ModbusSniffer
 site_description: Passive Modbus RTU analyzer for Windows and Linux
-site_url: https://niwciu.github.io/ModbusSniffer/
+site_url: !ENV [MKDOCS_SITE_URL, "https://niwciu.github.io/ModbusSniffer/"]
 repo_url: https://github.com/niwciu/ModbusSniffer
 
 nav:
@@ -40,6 +40,7 @@ plugins:
 
 theme:
   name: material
+  custom_dir: docs_overrides
   language: en
   logo: img/icon-4.png
   favicon: img/icon-4.png
@@ -86,6 +87,7 @@ markdown_extensions:
       custom_checkbox: true
 
 extra:
+  site_root: !ENV [MKDOCS_SITE_URL, "https://niwciu.github.io/ModbusSniffer/"]
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/niwciu/ModbusSniffer

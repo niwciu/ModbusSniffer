@@ -50,8 +50,8 @@ python scripts/build_docs.py
 ```
 
 Skrypt kopiuje changelog, przewodnik współtwórców i licencję, buduje stronę
-w trybie strict i sprawdza lokalne linki. Podgląd:
-`python -m http.server 8000 --directory site`. Sprawdź `/` i `/pl/`,
+w trybie strict i sprawdza lokalne linki. Podgląd: zbuduj ponownie z `python scripts/build_docs.py --site-url http://localhost:8000/`, następnie uruchom
+`python -m http.server 8000 --directory site`. Zmiana URL zachowuje działanie przełącznika języka w podglądzie, a domyślny build używa adresu GitHub Pages. Sprawdź `/` i `/pl/`,
 różne szerokości ekranu i oba motywy. Używaj syntetycznych przykładów.
 Nie publikuj dokumentacji rozwojowej.
 
