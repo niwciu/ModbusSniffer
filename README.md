@@ -1,86 +1,64 @@
+# ModbusSniffer
 
-# 🐍 ModbusSniffer – Free Modbus RTU Analyzer with GUI (Python / PyQt6)
-
-A lightweight and user-friendly Modbus RTU sniffer tool with a graphical interface.  
-Easily analyze and debug communication between PLCs, HMIs, and other Modbus RTU devices via serial ports.
+A lightweight, open-source Modbus RTU traffic analyzer for Linux and Windows.
+Monitor existing RS-485 serial communication, decode requests and responses, and
+inspect live logs or aggregate parsed frames using the PyQt6 GUI or CLI.
 
 [![GitHub release](https://img.shields.io/github/v/release/niwciu/ModbusSniffer)](https://github.com/niwciu/ModbusSniffer/releases)
+[![PyPI](https://img.shields.io/pypi/v/modbus-sniffer)](https://pypi.org/project/modbus-sniffer/)
+[![CI](https://github.com/niwciu/ModbusSniffer/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/niwciu/ModbusSniffer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/niwciu/ModbusSniffer)](https://github.com/niwciu/ModbusSniffer/stargazers)
-[![GitHub issues](https://img.shields.io/github/issues/niwciu/ModbusSniffer)](https://github.com/niwciu/ModbusSniffer/issues)
 
-<div align="center">
-<img src="https://niwciu.github.io/ModbusSniffer/gui.gif" alt="Demo" />
-</div>
+**Documentation:** [English](https://niwciu.github.io/ModbusSniffer/) |
+[Polski](https://niwciu.github.io/ModbusSniffer/pl/)
 
----
+![ModbusSniffer GUI showing decoded RTU transactions](docs/img/gui-logs.png)
 
-## 🔧 Features
+## Features
 
-- 🧰 Sniffs raw Modbus RTU frames from serial ports (RS-485, USB)
-- 🖥️ GUI interface built with PyQt6
-- 📋 Frame table: Real-time decoded Modbus traffic
-- 🌈 Color-coded logging of request–response frames
-- 🪟 Cross-platform: Windows & Linux
-- 🆓 MIT licensed, open-source
+- Passive serial capture and CRC-validated Modbus RTU decoding.
+- GUI log view with transaction colors and a parsed-data table with occurrence counts.
+- CLI with configurable port, baud rate, parity and inter-frame timeout.
+- Decoded logs, optional raw hexadecimal logging and register CSV export.
+- Preset and custom baud rates (adapter and driver support required).
+- Function codes 01, 02, 03, 04, 05, 06, 15, 16, 23 and Modbus exceptions.
 
----
+The application does not transmit Modbus requests. Use a properly configured
+listen-only adapter or passive tap; electrical loading and wiring still matter.
 
-## 📦 Installation
+## Install and run
 
-Install directly from PyPI:
+**Option 1:** Download and extract the desktop executable from
+[GitHub Releases](https://github.com/niwciu/ModbusSniffer/releases).
 
-```bash
-pip install modbus-sniffer
-```
-or download Binary files for Ubuntu and Windows from [here](https://github.com/niwciu/ModbusSniffer/releases).
-
-You can also build and install app from sourcess. [Click here](docs/installation.md) for deatails about it.
-
-
----
-
-## ▶️ Usage
-
-### 🎛️ Run GUI:
+**Option 2:** Install the Python package in a virtual environment. Python 3.12
+is recommended; development CI also verifies Python 3.10 compatibility.
+See [installation and troubleshooting](https://niwciu.github.io/ModbusSniffer/installation/)
+for OS-specific setup and permissions.
 
 ```bash
+python -m pip install modbus-sniffer
 modbus-sniffer-gui
+modbus-sniffer --help
 ```
 
-### 🖥️ Run CLI:
-To list all options:
-```bash
-modbus-sniffer -h
-```
+Example CLI capture (replace the port and serial settings with those of your bus):
 
-
-Example of runnig sniffer on ttyUSB0 with baud 115200 and no parity:
 ```bash
 modbus-sniffer -p /dev/ttyUSB0 -b 115200 -r none
 ```
 
-For more usage options, development guide, and installation from source, visit the GitHub repository:
+The PyPI package, GitHub Release and published website track released versions;
+the `develop` branch contains newer, unreleased changes. If you are browsing a
+development checkout, see the [documentation sources](docs/index.md) and
+[CHANGELOG](CHANGELOG.md) for what is not yet released.
 
-👉 [ModbusSniffer on GitHub](https://github.com/niwciu/ModbusSniffer)
+## Contributing and support
 
----
-## 🤝 Contributing
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for source installation, tests, builds and
+the release workflow. Report bugs or suggest features via
+[GitHub Issues](https://github.com/niwciu/ModbusSniffer/issues).
 
-Please see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for development setup and contribution guidelines.
-
----
-
-## 📜 License
-
-MIT License — see the [LICENSE](LICENSE) file for details.  
-This project is a fork of [BADAndrea ModbusSniffer](https://github.com/BADAndrea/ModbusSniffer), maintained by **niwciu** with enhancements described above.
-
-
-<div align="center">
-
----
-<img src="https://github.com/user-attachments/assets/f4825882-e285-4e02-a75c-68fc86ff5716" alt="myEmbeddedWayBanerWhiteSmaller"/>
-
----
-</div>
+MIT licensed; see [LICENSE](LICENSE). Based on
+[BADAndrea/ModbusSniffer](https://github.com/BADAndrea/ModbusSniffer), maintained
+by [niwciu](https://github.com/niwciu).

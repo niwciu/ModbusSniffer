@@ -1,257 +1,127 @@
-# Przewodnik Instalacji
+# Instalacja i rozwiązywanie problemów
 
-Ten przewodnik obejmuje różne sposoby instalacji i uruchomienia ModbusSniffer w Twoim systemie.
+## Wybierz sposób instalacji
 
-## Łatwa Instalacja (Prekompilowane Binaria lub Skrypty Build dla Windows i Linux)
+| Metoda | Zastosowanie | Wymagania |
+| --- | --- | --- |
+| [GitHub Releases](https://github.com/niwciu/ModbusSniffer/releases) | Uruchamianie GUI | Windows lub zgodny Linux |
+| [PyPI](https://pypi.org/project/modbus-sniffer/) | GUI i CLI | Python, pip i sterownik interfejsu |
+| Kod źródłowy | Rozwój, testy, własne modyfikacje | Git, Python i odpowiednie narzędzia budowania |
 
-Nie musisz niczego budować ręcznie!  
-Ten projekt używa GitHub Actions (GHA) do automatycznego budowania i publikowania zweryfikowanych binariów dla każdej wersji.  
-Prekompilowane wersje dla Ubuntu i Windows są dostępne w zakładce [Releases](https://github.com/niwciu/ModbusSniffer/releases).
+Zalecany jest Python 3.12. CI testuje Python 3.10 i 3.12 na Linuxie;
+Python 3.10 osiągnął [koniec wsparcia upstream](https://devguide.python.org/versions/).
+Do nowych instalacji wybierz utrzymywaną wersję Pythona. Nie zakładaj zgodności
+ze wszystkimi wersjami i dystrybucjami.
 
-Aby uzyskać niestandardowe buildy i automatyczne ustawienie skrótów, zobacz sekcję **🛠️ Build & Install** poniżej.
+## Gotowa aplikacja
 
-## Build & Install
-
-### 1. Ogólne Wymagania
-
-#### - Python 3 zainstalowany
-#### - pip3 zainstalowany
-
-#### 🐧 Linux
-```bash
-sudo apt install python3-pip
-```
-
-#### 🪟 Windows
-```powershell
-python -m ensurepip --upgrade
-```
-
-### 2. Sklonuj Repozytorium
+Pobierz archiwum ZIP (Windows) lub TAR.GZ (Linux) z
+[Releases](https://github.com/niwciu/ModbusSniffer/releases). Rozpakuj je do
+katalogu z prawem zapisu. Na Windows uruchom `ModbusSniffer.exe`, na Linuxie:
 
 ```bash
-git clone https://github.com/niwciu/ModbusSniffer.git
-cd ModbusSniffer/install_scripts
+chmod +x ModbusSniffer
+./ModbusSniffer
 ```
 
-### 3. Zbuduj Plik Wykonywalny (dla Ubuntu i Windows)
+Gotowe pliki uruchamiają GUI, nie są instalatorem ani osobnym programem CLI.
+Binaria Linuksa wymagają zgodnego systemu (m.in. glibc i bibliotek Qt).
+Jeśli nie działają w starszej dystrybucji, skorzystaj z instalacji Pythonowej.
 
-> **Uwaga:** Jeśli chcesz tylko **uruchomić** aplikację, a nie budować, pomiń ten krok i przejdź do **▶️ Uruchamianie aplikacji GUI bez instalacji**.
+## Instalacja z PyPI
 
-#### 🐧 Linux
+Linux (przykład Ubuntu/Debian):
 
 ```bash
-sudo chmod +x build.sh
-./build.sh
-```
-
-> Ten skrypt:
-> * Czyści poprzednie pliki build (build/, dist/, .spec, __pycache__/)
-> * Tworzy wirtualne środowisko i instaluje zależności
-> * Używa PyInstaller do zbudowania aplikacji
-> * Dodaje skróty w Menu Start i na pulpicie
-
-#### 🪟 Windows
-
-```powershell
-./build.bat
-```
-
-> Ten skrypt:
-> * Czyści poprzednie pliki build
-> * Konfiguruje wirtualne środowisko i instaluje zależności
-> * Buduje samodzielny .exe używając PyInstaller
-> * Dodaje skróty na pulpicie i w Menu Start
-
-## Uruchamianie Aplikacji GUI (zainstalowanej via pip)
-
-### 1. Sklonuj repozytorium
-
-```bash
-git clone https://github.com/niwciu/ModbusSniffer.git
-cd ModbusSniffer
-```
-
-### 2. Utwórz i Aktywuj Wirtualne Środowisko
-#### 🐧 Linux
-```bash
+sudo apt install python3 python3-venv python3-pip
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install modbus-sniffer
 ```
 
-#### 🪟 Windows (PowerShell)
+Windows: zainstaluj Pythona z [python.org](https://www.python.org/downloads/)
+i w PowerShell wykonaj:
+
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install modbus-sniffer
 ```
 
-### 3. Zainstaluj pakiet i narzędzia deweloperskie
+Jeśli PowerShell blokuje aktywację, użyj bezpośrednio
+`.\.venv\Scripts\python.exe` i plików wykonywalnych w `.venv\Scripts`.
 
-```bash
-pip install -e .[dev]
-```
+Po aktywacji środowiska:
 
-### 4. Uruchom aplikację GUI 🎛️ 🧩
 ```bash
 modbus-sniffer-gui
-```
-> Uwaga: wirtualne środowisko (.venv) musi być aktywne
-
-### 5. Dezaktywuj Wirtualne Środowisko
-```bash
-deactivate
+modbus-sniffer --help
 ```
 
-## Uruchamianie Aplikacji CLI (zainstalowanej via pip)
+Przykład Linux: `modbus-sniffer -p /dev/ttyUSB0 -b 9600 -r even`.
+Windows: `modbus-sniffer -p COM3 -b 9600 -r even`.
+CLI kończy pracę po Ctrl+C; środowisko opuścisz poleceniem `deactivate`.
 
-### 1. Sklonuj repozytorium
-```bash
-git clone https://github.com/niwciu/ModbusSniffer.git
-cd ModbusSniffer
-```
+Aktualizacja: `python -m pip install --upgrade modbus-sniffer`.
+Sprawdzenie wersji: `python -m pip show modbus-sniffer`.
 
-### 2. Utwórz i Aktywuj Wirtualne Środowisko
-
-#### 🐧 Linux
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-#### 🪟 Windows (PowerShell)
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-### 3. Zainstaluj pakiet i narzędzia deweloperskie
-
-```bash
-pip install -e .[dev]
-```
-
-### 4. Uruchom pomoc CLI 🖥️
-
-```bash
-modbus-sniffer -h
-```
-> Uwaga: wirtualne środowisko (.venv) musi być aktywne.
-
-### 5. Przykład użycia 🧪
-Uruchom aplikację sniffer CLI na porcie USB0 z prędkością transmisji 115200 i parzystością none
-```bash
-modbus-sniffer -p /dev/ttyUSB0 -b 115200 -r none
-```
-> Uwaga: wirtualne środowisko (.venv) musi być aktywne.
-
-### 6. Dezaktywuj Wirtualne Środowisko
-
-```bash
-deactivate
-```
-
-## Uruchamianie Aplikacji GUI bez instalacji
-
-### 1. Sklonuj repozytorium
+## Instalacja z kodu źródłowego
 
 ```bash
 git clone https://github.com/niwciu/ModbusSniffer.git
 cd ModbusSniffer
 ```
 
-### 2. Utwórz i Aktywuj Wirtualne Środowisko
-#### 🐧 Linux
+Przełącz się na tag wydania dla wersji stabilnej albo `develop` dla wersji
+rozwojowej. Utwórz i aktywuj venv jak wyżej:
+
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python -m pip install .
+modbus-sniffer-gui
+modbus-sniffer --help
 ```
 
-#### 🪟 Windows (PowerShell)
+Dla rozwoju zainstaluj `python -m pip install -e ".[dev]"`. Po instalacji można
+też użyć `python -m modbus_sniffer.gui` i `python -m modbus_sniffer.cli --help`.
+Nie uruchamiaj pojedynczych skryptów bezpośrednio z katalogu pakietu.
+
+## Budowanie GUI z kodu
+
+Po instalacji deweloperskiej (`.[dev]`), z katalogu głównego repozytorium
+wykonaj polecenie zgodne z konfiguracją CI.
+
+Linux:
+
+```bash
+pyinstaller --onefile --name ModbusSniffer --paths=src --hidden-import modbus_sniffer.modbus_parser_new src/modbus_sniffer/gui.py
+./dist/ModbusSniffer
+```
+
+Windows PowerShell:
+
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+pyinstaller --onefile --noconsole --name ModbusSniffer --paths=src --hidden-import modbus_sniffer.modbus_parser_new --icon=images/icon.ico src/modbus_sniffer/gui.py
+.\dist\ModbusSniffer.exe
 ```
 
-### 3. Zainstaluj wymagania
+Pliki wynikowe znajdziesz w `dist/`; polecenia nie instalują programu w katalogach
+systemowych. Możesz utworzyć własne skróty. Starsze skrypty `install_scripts/`
+nie stanowią wspieranej procedury budowania.
 
-```bash
-pip install -r ./install_scripts/requirements.txt
-```
+## Rozwiązywanie problemów
 
-### 4. Uruchom aplikację GUI 🎛️ 🧩
-```bash
-cd src/modbus_sniffer
-python gui.py
-```
-> Uwaga: wirtualne środowisko (.venv) musi być aktywne
+| Objaw | Rozwiązanie |
+| --- | --- |
+| Port niewidoczny | Otwórz ponownie listę portów. Sprawdź Menedżer urządzeń w Windows lub `ls /dev/ttyUSB* /dev/ttyACM*` w Linuxie. Możesz wpisać port ręcznie. |
+| Brak uprawnień (Linux) | Sprawdź właściciela `ls -l /dev/ttyUSB0`. Jeśli urządzenie należy do grupy `dialout`, wykonaj `sudo usermod -aG dialout "$USER"` i zaloguj się ponownie. Nie uruchamiaj GUI jako root. |
+| Port zajęty | Zamknij inne narzędzia korzystające z tego portu. |
+| Qt nie uruchamia się | Sprawdź sesję graficzną i biblioteki systemowe Qt. Na Ubuntu może brakować m.in. `libegl1`, `libgl1`, `libxkbcommon-x11-0`, `libxcb-cursor0`, `libxcb-xinerama0`. Zainstaluj brakujące biblioteki przez menedżer pakietów. |
+| SyntaxError | Ustal wersję interpretera i pakietu: `python --version`, `python -m pip show modbus-sniffer`. W wersji 1.0.3 występował błąd składni f-string dla Python 3.10; zaktualizuj do wydania zawierającego poprawkę. |
+| Niestandardowa prędkość odrzucona | Wybierz wartość obsługiwaną przez sterownik i adapter; sprawdź komunikat błędu. |
+| Brak zdekodowanych ramek | Sprawdź okablowanie, ruch, parametry portu i timeout. Włącz dane surowe, aby sprawdzić, czy bajty docierają. |
+| Brak prawa zapisu logów | Uruchamiaj z lokalizacji z prawem zapisu. Log tekstowy trafia do katalogu aplikacji/pakietu, CSV względem katalogu roboczego. |
 
-### 5. Dezaktywuj Wirtualne Środowisko
-```bash
-deactivate
-```
-
-## Uruchamianie Aplikacji CLI bez instalacji
-
-### 1. Sklonuj repozytorium
-```bash
-git clone https://github.com/niwciu/ModbusSniffer.git
-cd ModbusSniffer
-```
-
-### 2. Utwórz i Aktywuj Wirtualne Środowisko
-
-#### 🐧 Linux
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-#### 🪟 Windows (PowerShell)
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-### 3. Zainstaluj wymagania
-
-```bash
-pip install -r ./install_scripts/requirements.txt
-```
-
-### 4. Uruchom pomoc CLI 🖥️
-
-```bash
-cd src/modbus_sniffer
-python cli.py -h
-```
-> Uwaga: wirtualne środowisko (.venv) musi być aktywne.
-
-### 5. Przykład użycia 🧪
-Uruchom aplikację sniffer CLI na porcie USB0 z prędkością transmisji 115200 i parzystością none
-```bash
-cd src/modbus_sniffer #opcjonalne - jeśli uruchamiane z głównego folderu projektu
-python cli.py -p /dev/ttyUSB0 -b 115200 -r none
-```
-> Uwaga: wirtualne środowisko (.venv) musi być aktywne.
-
-### 6. Dezaktywuj Wirtualne Środowisko
-
-```bash
-deactivate
-```
-
-## Rozwiązywanie Problemów
-
-**Problem: Port szeregowy nie znaleziony**  
-Upewnij się, że port jest poprawny (np. /dev/ttyUSB0 w Linux, COM3 w Windows). Sprawdź za pomocą `ls /dev/tty*` lub Menedżera Urządzeń.
-
-**Problem: Odmowa dostępu w Linux**  
-Dodaj użytkownika do grupy dialout: `sudo usermod -a -G dialout $USER`, następnie uruchom ponownie.
-
-**Problem: PyQt6 nie instaluje się**  
-Zainstaluj zależności systemowe: `sudo apt install python3-pyqt6` w Ubuntu.
-
-**Problem: Build kończy się niepowodzeniem**  
-Upewnij się, że masz Python 3.8+ i wszystkie zależności. Wyczyść build za pomocą `rm -rf build dist *.spec`.
-
-Aby uzyskać więcej pomocy, sprawdź [GitHub Issues](https://github.com/niwciu/ModbusSniffer/issues).
+W zgłoszeniu podaj wersję, system, wersję Pythona, adapter, ustawienia portu
+i zanonimizowany log. [GitHub Issues](https://github.com/niwciu/ModbusSniffer/issues).

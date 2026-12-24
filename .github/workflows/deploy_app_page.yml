@@ -3,8 +3,7 @@ name: Deploy App Page
 on:
   push:
     tags:
-      - 'v*'  # uruchamiaj tylko przy tagach np. v1.0.2
-  workflow_dispatch:
+      - 'v*'  # Publish only a versioned release tag
 
 permissions:
   contents: read
@@ -26,12 +25,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Copy docs files
-        run: |
-          cp CHANGELOG.md docs/
-          cp CONTRIBUTING.md docs/
-          cp LICENSE docs/
-
       - name: Setup Python
         uses: actions/setup-python@v6
         with:
@@ -44,7 +37,7 @@ jobs:
           pip install -r requirements-docs.txt
 
       - name: Build MkDocs site
-        run: mkdocs build --strict
+        run: python scripts/build_docs.py
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

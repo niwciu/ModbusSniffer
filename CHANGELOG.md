@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update the README and bilingual documentation, correct CLI/API examples, document GUI colors, aggregation, baud rates, RTU timing, logging and limitations; add a non-deploying documentation CI gate ([#16](https://github.com/niwciu/ModbusSniffer/issues/16)).
+
 - Ensure the installed CLI and GUI start with Python 3.10 as well as Python 3.12 ([#10](https://github.com/niwciu/ModbusSniffer/issues/10)). The previously corrected multiline f-strings are now covered by compatibility tests and CI smoke tests of the installed package.
 
 - Add low-speed baud presets (300, 600, 1200, 2400 and 4800) and editable custom baud rates in the GUI ([#11](https://github.com/niwciu/ModbusSniffer/issues/11)); retain 9600 as default.
