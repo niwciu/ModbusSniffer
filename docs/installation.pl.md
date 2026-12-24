@@ -25,8 +25,25 @@ chmod +x ModbusSniffer
 ```
 
 Gotowe pliki uruchamiają GUI, nie są instalatorem ani osobnym programem CLI.
-Binaria Linuksa wymagają zgodnego systemu (m.in. glibc i bibliotek Qt).
-Jeśli nie działają w starszej dystrybucji, skorzystaj z instalacji Pythonowej.
+Binaria Linuksa x86-64 budujemy na Ubuntu 24.04 LTS (bazowa glibc 2.39).
+Archiwum wydania testujemy w X11 na Ubuntu 24.04, Debianie 13 i Arch Linux.
+Biblioteki systemowe XKB, X11/XCB i Wayland pochodzą z systemu użytkownika.
+Zainstaluj zależności środowiska graficznego z menedżera pakietów dystrybucji.
+Jeśli binarka nie działa w starszej dystrybucji, skorzystaj z instalacji Pythonowej.
+
+Przykład dla minimalnego Ubuntu/Debiana:
+
+```bash
+sudo apt install libegl1 libgl1 libgl1-mesa-dri libfontconfig1 libdbus-1-3 \
+  libx11-xcb1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 \
+  libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
+  libxcb-xkb1 libxcb-xinerama0 libxcb-util1 libwayland-client0
+```
+
+W Arch Linux użyj zgodnej pary systemowych bibliotek XKB (`libxkbcommon`
+i `libxkbcommon-x11`) oraz bibliotek XCB (`xcb-util`, `xcb-util-cursor`,
+`xcb-util-image`, `xcb-util-keysyms`, `xcb-util-renderutil`, `xcb-util-wm`).
+Nie kopiuj pojedynczych bibliotek współdzielonych z innej dystrybucji.
 
 ## Instalacja z PyPI
 
@@ -95,17 +112,23 @@ wykonaj polecenie zgodne z konfiguracją CI.
 Linux:
 
 ```bash
-pyinstaller --onefile --name ModbusSniffer --paths=src --hidden-import modbus_sniffer.modbus_parser_new src/modbus_sniffer/gui.py
+python -m pip install -c packaging/binary-constraints.txt -e ".[dev]"
+pyinstaller --clean packaging/ModbusSniffer-linux.spec
+python scripts/linux_bundle.py dist/ModbusSniffer
 ./dist/ModbusSniffer
 ```
 
 Windows PowerShell:
 
 ```powershell
+python -m pip install -c packaging/binary-constraints.txt -e ".[dev]"
 pyinstaller --onefile --noconsole --name ModbusSniffer --paths=src --hidden-import modbus_sniffer.modbus_parser_new --icon=images/icon.ico src/modbus_sniffer/gui.py
 .\dist\ModbusSniffer.exe
 ```
 
+Przenośne archiwum Linux buduj na Ubuntu 24.04; nowszy system może wymagać
+nowszej glibc i nie przejść kontroli ABI. Opcja `--smoke-test` uruchamia
+natywną platformę Qt, otwiera okno i zwraca zero dopiero po jego wyświetleniu.
 Pliki wynikowe znajdziesz w `dist/`; polecenia nie instalują programu w katalogach
 systemowych. Możesz utworzyć własne skróty. Starsze skrypty `install_scripts/`
 nie stanowią wspieranej procedury budowania.

@@ -26,8 +26,25 @@ chmod +x ModbusSniffer
 ```
 
 Executables are GUI builds, not installers or CLI executables. Linux builds
-require a compatible system (notably glibc and Qt-related system libraries).
+are built for x86-64 on Ubuntu 24.04 LTS (glibc 2.39 baseline). The release
+archive is tested with X11 on Ubuntu 24.04, Debian 13 and Arch Linux. Native
+desktop libraries (XKB, X11/XCB and Wayland) come from the host, so install
+the graphical-session dependencies using your distribution's package manager.
 If a binary fails on an older distribution, use the Python installation method.
+
+Ubuntu/Debian example for a minimal installation:
+
+```bash
+sudo apt install libegl1 libgl1 libgl1-mesa-dri libfontconfig1 libdbus-1-3 \
+  libx11-xcb1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 \
+  libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
+  libxcb-xkb1 libxcb-xinerama0 libxcb-util1 libwayland-client0
+```
+
+On Arch Linux use the matching system XKB pair (`libxkbcommon` and
+`libxkbcommon-x11`) and XCB utilities (`xcb-util`, `xcb-util-cursor`,
+`xcb-util-image`, `xcb-util-keysyms`, `xcb-util-renderutil`, `xcb-util-wm`).
+Do not copy individual shared libraries from a different distribution.
 
 ## Install from PyPI
 
@@ -98,17 +115,24 @@ These commands follow CI's build configuration:
 Linux:
 
 ```bash
-pyinstaller --onefile --name ModbusSniffer --paths=src --hidden-import modbus_sniffer.modbus_parser_new src/modbus_sniffer/gui.py
+python -m pip install -c packaging/binary-constraints.txt -e ".[dev]"
+pyinstaller --clean packaging/ModbusSniffer-linux.spec
+python scripts/linux_bundle.py dist/ModbusSniffer
 ./dist/ModbusSniffer
 ```
 
 Windows PowerShell:
 
 ```powershell
+python -m pip install -c packaging/binary-constraints.txt -e ".[dev]"
 pyinstaller --onefile --noconsole --name ModbusSniffer --paths=src --hidden-import modbus_sniffer.modbus_parser_new --icon=images/icon.ico src/modbus_sniffer/gui.py
 .\dist\ModbusSniffer.exe
 ```
 
+Build the portable Linux archive on Ubuntu 24.04; building on a newer OS may
+require a newer glibc and fail the release ABI audit. For a graphical startup
+diagnostic run the executable with `--smoke-test`; it loads the native Qt
+platform, opens the main window and returns zero only once exposed.
 These builds create files in `dist/`; they do not install into system directories.
 You can create your own shortcuts to the executable. The repository's
 legacy `install_scripts/` are not the supported build procedure.

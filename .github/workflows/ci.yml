@@ -76,75 +76,95 @@ jobs:
       env:
         QT_QPA_PLATFORM: offscreen
 
-  build_linux:
-    name: Build Linux Binary
-    runs-on: ubuntu-latest
+  package_linux:
+    name: Package Linux Binary (Ubuntu 24.04)
+    # ubuntu-latest moved to Ubuntu 26.04, silently raising the ELF GLIBC
+    # requirement to 2.43. Keep the compatibility baseline explicit.
+    runs-on: ubuntu-24.04
     needs: test_and_lint
     steps:
     - uses: actions/checkout@v6
 
-    - name: Install system dependencies
+    - name: Install build dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y \
-          libegl-mesa0 \
-          libegl1 \
-          libgl1 \
-          libgl1-mesa-dri \
-          xvfb \
-          libxrender1 \
-          libxext6 \
-          libxrandr2 \
-          libxi6 \
-          libfontconfig1 \
-          libxcb-glx0 \
-          libxcb-render0 \
-          libxcb-shape0 \
-          libxcb-xfixes0
+        sudo apt-get install -y binutils libegl1 libgl1 libgl1-mesa-dri libfontconfig1 libdbus-1-3 \
+          libx11-6 libx11-xcb1 libxext6 libxrender1 libxrandr2 libxi6 libxfixes3 \
+          libxkbcommon0 libxkbcommon-x11-0 libxcb1 libxcb-glx0 libxcb-render0 libxcb-shape0 \
+          libxcb-xfixes0 libxcb-xkb1 libxcb-icccm4 libxcb-cursor0 libxcb-util1 \
+          libxcb-render-util0 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-shm0 \
+          libxcb-sync1 libxcb-xinerama0 libwayland-client0 libwayland-cursor0 libwayland-egl1
 
     - uses: actions/setup-python@v6
       with:
         python-version: '3.12'
 
-    - name: Install Python dependencies
+    - name: Install validated build toolchain
       run: |
         python -m venv .venv
         .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install -e ".[dev]"
+        .venv/bin/pip install -c packaging/binary-constraints.txt -e ".[dev]"
+        .venv/bin/pip freeze
 
-    - name: Build Linux binary
+    - name: Build and verify Linux binary
       run: |
-        .venv/bin/pyinstaller \
-          --onefile \
-          --name "ModbusSniffer" \
-          --paths="src" \
-          --hidden-import modbus_sniffer.modbus_parser_new \
-          src/modbus_sniffer/gui.py
-
-    - name: Verify Linux binary exists
-      run: |
-        if [ ! -f "dist/ModbusSniffer" ]; then
-          echo "::error::Binary file was not created!"
-          ls -la dist/
-          exit 1
-        else
-          echo "Binary file exists:"
-          ls -la dist/ModbusSniffer
-          file dist/ModbusSniffer
-        fi
-
-    - name: Package Linux binary
-      if: inputs.package_release == true
-      run: |
+        .venv/bin/pyinstaller --clean packaging/ModbusSniffer-linux.spec
+        .venv/bin/python scripts/linux_bundle.py dist/ModbusSniffer
         mkdir -p release
         tar -czf release/ModbusSniffer-linux.tar.gz -C dist ModbusSniffer
 
     - uses: actions/upload-artifact@v7
-      if: inputs.package_release == true
       with:
         name: ubuntu-build
         path: release/ModbusSniffer-linux.tar.gz
         if-no-files-found: error
+
+  smoke_linux:
+    name: Smoke Linux Binary (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    needs: package_linux
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 24.04
+            image: ubuntu:24.04
+            distro: ubuntu
+          - name: Debian 13
+            image: debian:13
+            distro: debian
+          - name: Arch Linux
+            image: archlinux:base
+            distro: arch
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/download-artifact@v8
+      with:
+        name: ubuntu-build
+        path: release
+    - name: Run exact archive in a clean distribution with X11
+      env:
+        IMAGE: ${{ matrix.image }}
+        DISTRO: ${{ matrix.distro }}
+      run: |
+        docker run --rm \
+          --mount "type=bind,source=$PWD,target=/release,readonly" \
+          "$IMAGE" bash /release/packaging/smoke-linux.sh "$DISTRO" /release/release/ModbusSniffer-linux.tar.gz
+
+  build_linux:
+    # Preserve the existing required branch-protection check name. Always
+    # run this gate so a failing/skipped matrix cannot be treated as success.
+    name: Build Linux Binary
+    runs-on: ubuntu-24.04
+    needs: [package_linux, smoke_linux]
+    if: always()
+    steps:
+    - name: Require packaging and all native smoke tests
+      env:
+        PACKAGE_RESULT: ${{ needs.package_linux.result }}
+        SMOKE_RESULT: ${{ needs.smoke_linux.result }}
+      run: test "$PACKAGE_RESULT" = success && test "$SMOKE_RESULT" = success
 
   build_windows:
     name: Build Windows Binary
@@ -161,7 +181,8 @@ jobs:
       run: |
         python -m venv .venv
         .venv\Scripts\pip install --upgrade pip
-        .venv\Scripts\pip install -e ".[dev]"
+        .venv\Scripts\pip install -c packaging/binary-constraints.txt -e ".[dev]"
+        .venv\Scripts\pip freeze
 
     - name: Build Windows binary
       run: |
@@ -185,11 +206,18 @@ jobs:
           Get-ChildItem -Path dist\ModbusSniffer.exe
         }
     - name: Package Windows binary
-      if: inputs.package_release == true
       run: |
         New-Item -ItemType Directory -Force -Path "release", "dist\images" | Out-Null
         Copy-Item -Path "images\icon.ico" -Destination "dist\images\icon.ico"
         Compress-Archive -Path dist\* -DestinationPath release\ModbusSniffer-windows.zip
+
+    - name: Smoke-test the packaged Windows GUI
+      timeout-minutes: 3
+      env:
+        QT_QPA_PLATFORM: windows
+      run: |
+        Expand-Archive -Path release\ModbusSniffer-windows.zip -DestinationPath smoke-windows
+        .venv\Scripts\python -c "import subprocess; subprocess.run([r'smoke-windows\ModbusSniffer.exe', '--smoke-test'], check=True, timeout=90)"
 
     - uses: actions/upload-artifact@v7
       if: inputs.package_release == true

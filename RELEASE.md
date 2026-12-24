@@ -47,10 +47,19 @@ with release preparation.
 
 Run **Build & Release** manually against `release/X.Y.Z`, leaving
 `publish_tag` empty. This mode never publishes, creates a tag or deploys
-Pages. It runs the same five-job CI, builds the Linux/Windows archives,
+Pages. It runs the same CI, builds and smoke-tests the exact Linux/Windows archives,
 builds the Python wheel and sdist, validates their metadata and README
 (`twine check --strict`), tests installing both packages on Python 3.10
 and 3.12 and verifies docs in both deployment layouts.
+
+For native binaries, keep the Linux build pinned to Ubuntu 24.04 LTS and review
+`packaging/binary-constraints.txt` before updating Qt/PyInstaller. The Linux
+ABI audit rejects newer GLIBC requirements and bundled XKB/X11/XCB/Wayland
+transport libraries. The required Linux check succeeds only when the exact
+archive opens its native X11 GUI in all three distribution containers
+(Ubuntu 24.04, Debian 13, Arch Linux); Windows checks the extracted ZIP
+with its native Qt platform. A build or offscreen test alone cannot replace
+these checks.
 
 For local verification:
 

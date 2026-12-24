@@ -1,4 +1,4 @@
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QLocale
+from PyQt6.QtCore import Qt, QThread, pyqtSignal, QLocale, QTimer
 from PyQt6.QtWidgets import (
     QApplication,
     QWidget,
@@ -630,9 +630,28 @@ class GUIApp(QWidget):
 
 
 def main():
-    app = QApplication(sys.argv)
+    smoke_test = "--smoke-test" in sys.argv[1:]
+    args = [arg for arg in sys.argv if arg != "--smoke-test"]
+    app = QApplication(args)
     window = GUIApp()
     window.show()
+    if smoke_test:
+        # Exercise the actual native platform plugin and event loop, not a
+        # mocked QApplication. Exit only after the main window is exposed.
+        attempts = 0
+
+        def verify_window():
+            nonlocal attempts
+            attempts += 1
+            handle = window.windowHandle()
+            if window.isVisible() and handle is not None and handle.isExposed():
+                app.exit(0)
+            elif attempts >= 50:
+                app.exit(1)
+            else:
+                QTimer.singleShot(100, verify_window)
+
+        QTimer.singleShot(100, verify_window)
     sys.exit(app.exec())
 
 
