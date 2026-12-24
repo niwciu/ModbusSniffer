@@ -132,7 +132,9 @@ pyinstaller --onefile --noconsole --name ModbusSniffer --paths=src --hidden-impo
 Build the portable Linux archive on Ubuntu 24.04; building on a newer OS may
 require a newer glibc and fail the release ABI audit. For a graphical startup
 diagnostic run the executable with `--smoke-test`; it loads the native Qt
-platform, opens the main window and returns zero only once exposed.
+platform, opens the main window and returns zero only once exposed. CI also
+uses the additional `--smoke-test-logs` option to write and verify sample logs
+from an unrelated working directory.
 These builds create files in `dist/`; they do not install into system directories.
 You can create your own shortcuts to the executable. The repository's
 legacy `install_scripts/` are not the supported build procedure.
@@ -148,7 +150,7 @@ legacy `install_scripts/` are not the supported build procedure.
 | SyntaxError in installed package | Check the version and interpreter with `python --version` and `python -m pip show modbus-sniffer`. Version 1.0.3 had a multiline f-string incompatibility with Python 3.10; upgrade to a release containing the fix. |
 | Custom baud rate rejected | Use a speed supported by the adapter and driver; check the error in Logs or CLI. |
 | No decoded frames | Confirm wiring, serial settings, traffic and timeout. Enable raw data to see whether bytes reach the application. |
-| Log file permissions | Run from a writable location; text logs are under the application/package directory. CSV is relative to the working directory. |
+| Log file permissions | For a portable binary, ensure its directory is writable. For Python installations, launch from a writable working directory. Both text and CSV use that same base. |
 
 For a report include version, OS, Python version, adapter, serial settings
 and a sanitized capture. See [GitHub Issues](https://github.com/niwciu/ModbusSniffer/issues).

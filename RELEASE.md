@@ -58,7 +58,8 @@ ABI audit rejects newer GLIBC requirements and bundled XKB/X11/XCB/Wayland
 transport libraries. The required Linux check succeeds only when the exact
 archive opens its native X11 GUI in all three distribution containers
 (Ubuntu 24.04, Debian 13, Arch Linux); Windows checks the extracted ZIP
-with its native Qt platform. A build or offscreen test alone cannot replace
+with its native Qt platform. Both tests also verify text/CSV destinations
+when starting from an unrelated working directory. A build or offscreen test alone cannot replace
 these checks.
 
 For local verification:

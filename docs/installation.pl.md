@@ -129,6 +129,8 @@ pyinstaller --onefile --noconsole --name ModbusSniffer --paths=src --hidden-impo
 Przenośne archiwum Linux buduj na Ubuntu 24.04; nowszy system może wymagać
 nowszej glibc i nie przejść kontroli ABI. Opcja `--smoke-test` uruchamia
 natywną platformę Qt, otwiera okno i zwraca zero dopiero po jego wyświetleniu.
+CI dodatkowo używa opcji `--smoke-test-logs`, aby zapisać i sprawdzić próbne
+logi podczas startu z innego katalogu roboczego.
 Pliki wynikowe znajdziesz w `dist/`; polecenia nie instalują programu w katalogach
 systemowych. Możesz utworzyć własne skróty. Starsze skrypty `install_scripts/`
 nie stanowią wspieranej procedury budowania.
@@ -144,7 +146,7 @@ nie stanowią wspieranej procedury budowania.
 | SyntaxError | Ustal wersję interpretera i pakietu: `python --version`, `python -m pip show modbus-sniffer`. W wersji 1.0.3 występował błąd składni f-string dla Python 3.10; zaktualizuj do wydania zawierającego poprawkę. |
 | Niestandardowa prędkość odrzucona | Wybierz wartość obsługiwaną przez sterownik i adapter; sprawdź komunikat błędu. |
 | Brak zdekodowanych ramek | Sprawdź okablowanie, ruch, parametry portu i timeout. Włącz dane surowe, aby sprawdzić, czy bajty docierają. |
-| Brak prawa zapisu logów | Uruchamiaj z lokalizacji z prawem zapisu. Log tekstowy trafia do katalogu aplikacji/pakietu, CSV względem katalogu roboczego. |
+| Brak prawa zapisu logów | Dla gotowej binarki zapewnij prawo zapisu w jej katalogu. Dla instalacji Python uruchamiaj z zapisywalnego katalogu roboczego. Log tekstowy i CSV używają tego samego katalogu bazowego. |
 
 W zgłoszeniu podaj wersję, system, wersję Pythona, adapter, ustawienia portu
 i zanonimizowany log. [GitHub Issues](https://github.com/niwciu/ModbusSniffer/issues).

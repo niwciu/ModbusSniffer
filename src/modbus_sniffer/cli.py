@@ -122,11 +122,15 @@ def main():
         csv=args.csv,
     )
 
-    log = configure_logging(
-        log_to_file=sniffer_config["log_to_file"],
-        daily_file=sniffer_config["daily_file"],
-        output_dir="./logs",
-    )
+    try:
+        log = configure_logging(
+            log_to_file=sniffer_config["log_to_file"],
+            daily_file=sniffer_config["daily_file"],
+            output_dir="./logs",
+        )
+    except OSError as exc:
+        print(f"Cannot create log file: {exc}", file=sys.stderr)
+        sys.exit(1)
 
     try:
         with SerialSnooper(

@@ -41,7 +41,9 @@ slave. Opóźnienia USB, systemu i buforowanie wpływają na granice ramek.
 | Daily File Rotation | Rotacja włączonych logów tekstowych o północy. |
 | CSV Log | Eksport danych rejestrów; włącza rotację dzienną. |
 
-Zobacz [lokalizację i format plików](cli.md#wyjscie-i-lokalizacja-plikow).
+Zobacz [lokalizację i format plików](cli.md#wyjscie-i-lokalizacja-plikow). Log
+tekstowy i CSV używają tej samej bazy: obok przenośnej binarki albo względem
+katalogu roboczego dla instalacji Python.
 W GUI opcje raw w odróżnieniu od CLI nie włączają automatycznie logu tekstowego.
 Tryb raw-only nie dekoduje danych, więc nie zasila tabeli ani dekodowanego CSV.
 

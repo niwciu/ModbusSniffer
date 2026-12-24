@@ -25,11 +25,18 @@ esac
 getconf GNU_LIBC_VERSION
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
-tar -xzf "${2:?release archive required}" -C "$workdir"
-cd "$workdir"
+mkdir -p "$workdir/bin" "$workdir/working"
+tar -xzf "${2:?release archive required}" -C "$workdir/bin"
+cd "$workdir/working"
 # Force a real X11 plugin instead of offscreen: this specifically exercises
 # the XKB/XCB integration which aborted on Arch Linux in v1.1.0.
 export QT_QPA_PLATFORM=xcb
 export QT_DEBUG_PLUGINS=1
-timeout 90s xvfb-run -a ./ModbusSniffer --smoke-test
+timeout 90s xvfb-run -a "$workdir/bin/ModbusSniffer" --smoke-test --smoke-test-logs
+# Reproduce starting a portable binary from an unrelated working directory.
+grep -q 'Log path smoke test' "$workdir/bin"/logs/*.log
+grep -q 'smoke,1,READ,42' "$workdir/bin"/csv_logs/*.csv
+test ! -e logs
+test ! -e csv_logs
+echo "Standalone text and CSV paths passed on $1"
 echo "Standalone GUI passed on $1 (X11)"

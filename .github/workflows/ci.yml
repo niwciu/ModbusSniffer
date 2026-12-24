@@ -217,7 +217,12 @@ jobs:
         QT_QPA_PLATFORM: windows
       run: |
         Expand-Archive -Path release\ModbusSniffer-windows.zip -DestinationPath smoke-windows
-        .venv\Scripts\python -c "import subprocess; subprocess.run([r'smoke-windows\ModbusSniffer.exe', '--smoke-test'], check=True, timeout=90)"
+        New-Item -ItemType Directory -Force -Path smoke-working-directory | Out-Null
+        .venv\Scripts\python -c "from pathlib import Path; import subprocess; subprocess.run([str(Path(r'smoke-windows\ModbusSniffer.exe').resolve()), '--smoke-test', '--smoke-test-logs'], cwd='smoke-working-directory', check=True, timeout=90)"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if (!(Select-String -Path "smoke-windows\logs\*.log" -Pattern "Log path smoke test" -Quiet)) { throw "Text logging failed" }
+        if (!(Select-String -Path "smoke-windows\csv_logs\*.csv" -Pattern "smoke,1,READ,42" -Quiet)) { throw "CSV logging failed" }
+        if ((Test-Path "smoke-working-directory\logs") -or (Test-Path "smoke-working-directory\csv_logs")) { throw "Logs written to wrong directory" }
 
     - uses: actions/upload-artifact@v7
       if: inputs.package_release == true
