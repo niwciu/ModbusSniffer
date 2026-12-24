@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix Parsed Data aggregation of FC23 read/write ranges, associate matched responses with read addresses, show request byte count and render Modbus exception codes ([#20](https://github.com/niwciu/ModbusSniffer/issues/20)).
+
 - Update the README and bilingual documentation, correct CLI/API examples, document GUI colors, aggregation, baud rates, RTU timing, logging and limitations; add a non-deploying documentation CI gate ([#16](https://github.com/niwciu/ModbusSniffer/issues/16)).
 
 - Ensure the installed CLI and GUI start with Python 3.10 as well as Python 3.12 ([#10](https://github.com/niwciu/ModbusSniffer/issues/10)). The previously corrected multiline f-strings are now covered by compatibility tests and CI smoke tests of the installed package.

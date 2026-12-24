@@ -84,10 +84,10 @@ Use Logs for chronology. Some fields are blank when not applicable.
 | Data Address | Register/coil starting address as hexadecimal when available |
 | Data Qty | Number of registers or coils when available |
 | Byte Count | Data byte count where provided |
-| Data | Hexadecimal values; consult Logs for exception codes |
+| Data | Hexadecimal values or the decoded exception code |
 | Occurrences | Count of frames grouped in the row |
 
-FC23 contains separate read and write address/quantity fields. The current
-aggregation key does not distinguish all FC23 address combinations; consult
-Logs for the individual transactions. Filtering, sorting and searching are not
-implemented.
+FC23 request rows distinguish their read and write address/quantity pairs.
+Response rows identify the matched read address and returned register count; an
+unmatched response leaves the address blank, without guessing. Exception rows
+show the exception code in Data. Filtering, sorting and searching are not implemented.

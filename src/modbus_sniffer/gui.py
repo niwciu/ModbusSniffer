@@ -526,9 +526,9 @@ class GUIApp(QWidget):
         Formats data column (col 8). If 'exception', shows exception code.
         Otherwise formats as list of uint16_t words in hex (big-endian).
         """
-        if value.get("function_name") == "exception":
-            exception_code = value.get("exception_code")
-            if exception_code is not None:
+        exception_code = value.get("exception_code")
+        if exception_code not in (None, "") or str(value.get("function_name", "")).casefold() == "exception":
+            if exception_code not in (None, ""):
                 try:
                     return f"Exception Code: 0x{int(exception_code):02X}"
                 except (ValueError, TypeError):
@@ -550,11 +550,19 @@ class GUIApp(QWidget):
         timestamp = frame.get("timestamp", "")
         message_type = frame.get("message_type", "")
         data = frame.get("data", [])
+        byte_count = frame.get("byte_cnt", "")
+
+        if frame["function"] == 23 and message_type == "request":
+            # FC23 has separate read/write ranges, not a single data_address.
+            key += tuple(frame.get(field, "") for field in (
+                "read_address", "read_quantity", "write_address", "write_quantity"
+            ))
 
         if key in self.data_dict:
             self.data_dict[key]["occurrences"] += 1
             self.data_dict[key]["timestamp"] = timestamp
             self.data_dict[key]["data"] = data
+            self.data_dict[key]["byte_count"] = byte_count
         else:
             self.data_dict[key] = {
                 "timestamp": timestamp,
@@ -564,7 +572,7 @@ class GUIApp(QWidget):
                 "function_name": frame["function_name"],
                 "data_address": frame["data_address"],
                 "data_qty": frame["data_qty"],
-                "byte_count": frame["byte_cnt"],
+                "byte_count": byte_count,
                 "data": data,
                 "occurrences": 1,
                 "exception_code": frame["exception_code"],
