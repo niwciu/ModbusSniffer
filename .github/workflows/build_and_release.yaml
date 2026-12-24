@@ -4,7 +4,10 @@ on:
   push:
     tags:
       - 'v*'  # Uruchamiaj tylko przy tagach np. v1.0.2
-  workflow_dispatch: 
+  workflow_dispatch:  # Build artifacts only when started manually
+
+permissions:
+  contents: read
 
 jobs:
   build_ubuntu:
@@ -17,15 +20,15 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.12.3'
+          python-version: '3.12'
 
       - name: Install dependencies & build
         run: |
           python3 -m venv venv
           source venv/bin/activate
-          pip install -r install_scripts/requirements.txt
-          pip install pyinstaller
-          pyinstaller --onefile --name "ModbusSniffer" --paths="src" src/modbus_sniffer/gui.py
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          pyinstaller --onefile --name "ModbusSniffer" --paths="src" --hidden-import modbus_sniffer.modbus_parser_new src/modbus_sniffer/gui.py
           chmod +x dist/ModbusSniffer
 
       - name: Create Release Package
@@ -48,7 +51,7 @@ jobs:
 
     - uses: actions/setup-python@v6
       with:
-        python-version: '3.12.3'
+        python-version: '3.12'
 
     - name: Install Python dependencies
       run: |
@@ -69,7 +72,8 @@ jobs:
     - name: Create Release Package
       run: |
         mkdir release
-        Copy-Item -Path "images\icon.ico" -Destination "dist\images"
+        New-Item -ItemType Directory -Force -Path "dist\images" | Out-Null
+        Copy-Item -Path "images\icon.ico" -Destination "dist\images\icon.ico"
         Compress-Archive -Path dist\* -DestinationPath release\ModbusSniffer-windows.zip
 
     - name: Upload Windows artifact
@@ -79,8 +83,12 @@ jobs:
         path: release\ModbusSniffer-windows.zip
 
   release:
+    # Never publish a GitHub Release from a manually dispatched build.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [build_ubuntu, build_windows]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout code
