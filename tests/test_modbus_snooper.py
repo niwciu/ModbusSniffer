@@ -51,32 +51,21 @@ def test_raw_only_logging(monkeypatch):
         assert logger.info.called
 
 
-def test_process_data_accumulates_and_decodes(monkeypatch):
+def test_process_data_accumulates_and_decodes():
     logger = MagicMock()
-    with patch("modbus_sniffer.serial_snooper.serial.Serial"):
+    with patch("modbus_sniffer.serial_snooper.serial.Serial"), patch(
+        "modbus_sniffer.serial_snooper.ModbusParser"
+    ) as parser_class:
+        parser = parser_class.return_value
+        parser.decodeModbus.return_value = bytearray()
         snooper = SerialSnooper(
-            main_logger=logger,
-            port="/dev/null",
-            baud=9600,
-            parity="E",
-            timeout=1,
-            raw_log=False,
-            raw_only=False,
-            csv_log=False,
-            daily_file=False,
+            main_logger=logger, port="/dev/null", baud=9600, parity="E", timeout=1
         )
-        # patch ModbusParser to record calls
-        called = {}
-        class FakeParser:
-            def __init__(self, log, csv, raw_log, trashdata, on_parsed=None):
-                called['init'] = True
-            def decodeModbus(self, data):
-                called['decode'] = True
-                return b''
-        monkeypatch.setattr('modbus_sniffer.serial_snooper.ModbusParser', FakeParser)
-        snooper.data = bytearray(b"123")
-        snooper.process_data(b"")  # triggers check for len(self.data)>2
-        assert called.get('decode')
+        for frame in (b"123", b"456"):
+            snooper.process_data(frame)
+            snooper.process_data(b"")
+        parser_class.assert_called_once()
+        assert parser.decodeModbus.call_count == 2
 
 
 def test_emit_parsed_data_calls_handler():

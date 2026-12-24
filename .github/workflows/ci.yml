@@ -35,7 +35,7 @@ jobs:
 
     - uses: actions/setup-python@v6
       with:
-        python-version: '3.12.3'
+        python-version: '3.12'
 
     - name: Install Python dependencies
       run: |
@@ -48,9 +48,7 @@ jobs:
         .venv/bin/flake8 src/modbus_sniffer
 
     - name: Run tests with Xvfb
-      uses: GabrielBB/xvfb-action@v1
-      with:
-        run: .venv/bin/pytest --cov=src/modbus_sniffer tests/
+      run: xvfb-run -a .venv/bin/pytest --cov=src/modbus_sniffer tests/
       env:
         QT_QPA_PLATFORM: offscreen
 
@@ -82,7 +80,7 @@ jobs:
 
     - uses: actions/setup-python@v6
       with:
-        python-version: '3.12.3'
+        python-version: '3.12'
 
     - name: Install Python dependencies
       run: |
@@ -120,7 +118,7 @@ jobs:
 
     - uses: actions/setup-python@v6
       with:
-        python-version: '3.12.3'
+        python-version: '3.12'
 
     - name: Install Python dependencies
       run: |

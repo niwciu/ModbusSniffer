@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fix missing Modbus RTU slave responses after inter-frame timeouts ([#13](https://github.com/niwciu/ModbusSniffer/issues/13)). Preserve one parser per capture and classify frames using candidate lengths, CRC, and validated transaction state.
+- Associate register read responses with the matching request address in the GUI and CSV output.
+- Add regression tests for separate request/response frames, missing responses, invalid CRCs, supported function codes, and GUI logging. FC05/FC06 identical requests and echoes remain inherently ambiguous in a passive capture; an identical consecutive frame is treated as an echo.
+
 # v1.0.4 – What’s Changed 🚀
 
 ## 🚀 Feature Enhancements
