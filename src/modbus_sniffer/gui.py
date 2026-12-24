@@ -1,4 +1,4 @@
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, pyqtSignal, QLocale
 from PyQt6.QtWidgets import (
     QApplication,
     QWidget,
@@ -17,12 +17,12 @@ from PyQt6.QtWidgets import (
     QStyledItemDelegate,
     QHeaderView,
 )
-from PyQt6.QtGui import QFontMetrics
+from PyQt6.QtGui import QFontMetrics, QIntValidator
 from PyQt6.QtSerialPort import QSerialPortInfo
 import sys
 import platform
 from modbus_sniffer.serial_snooper import SerialSnooper
-from modbus_sniffer.sniffer_utils import normalize_sniffer_config
+from modbus_sniffer.sniffer_utils import BAUDRATE_PRESETS, DEFAULT_BAUDRATE, MAX_BAUDRATE, normalize_sniffer_config
 from modbus_sniffer.main_logger import configure_logging
 
 
@@ -123,7 +123,7 @@ class SnifferWorker(QThread):
                     sniffer.process_data(data)
 
         except Exception as e:
-            self.log.error(f"Exception in sniffer: {str(e)}")
+            self.log.error(f"Serial capture failed on {self.port} at {self.baud} baud: {e}")
 
     def stop(self):
         self.running = False
@@ -197,7 +197,16 @@ class GUIApp(QWidget):
 
         self.baudrate_label = QLabel("Baudrate:")
         self.baudrate_input = QComboBox()
-        self.baudrate_input.addItems(["9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"])
+        self.baudrate_input.addItems([str(rate) for rate in BAUDRATE_PRESETS])
+        self.baudrate_input.setEditable(True)
+        self.baudrate_input.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        validator = QIntValidator(1, MAX_BAUDRATE, self.baudrate_input)
+        locale = QLocale.c()
+        locale.setNumberOptions(QLocale.NumberOption.RejectGroupSeparator)
+        validator.setLocale(locale)
+        self.baudrate_input.setValidator(validator)
+        self.baudrate_input.setCurrentText(str(DEFAULT_BAUDRATE))
+        self.baudrate_input.setToolTip("Select a preset or enter a custom baud rate supported by your serial adapter.")
         self.settings_layout.addWidget(
             self.baudrate_label, alignment=Qt.AlignmentFlag.AlignRight
         )
@@ -222,7 +231,8 @@ class GUIApp(QWidget):
         self.timeout_label = QLabel("Serial Timeout:")
         self.timeout_input = QLineEdit("")
         self.timeout_unit_label = QLabel("ms")
-        self.timeout_input.setMaxLength(5)
+        self.timeout_input.setPlaceholderText("Auto")
+        self.timeout_input.setToolTip("Serial read timeout in ms. Leave blank for automatic RTU timing.")
         self.timeout_input.setAlignment(Qt.AlignmentFlag.AlignRight)
 
         self.timeout_layout.addWidget(
@@ -247,7 +257,7 @@ class GUIApp(QWidget):
 
         font_metrics = QFontMetrics(self.timeout_input.font())
         char_width = font_metrics.horizontalAdvance("0")
-        self.timeout_input.setFixedWidth(char_width * 5 + 10)
+        self.timeout_input.setFixedWidth(char_width * 8 + 10)
 
         self.options_layout.addWidget(
             self.log_to_file_checkbox, alignment=Qt.AlignmentFlag.AlignLeft
@@ -368,41 +378,52 @@ class GUIApp(QWidget):
 
     def start_sniffer(self):
         port = self.port_input.currentText()
-        baudrate = int(self.baudrate_input.currentText())
+        baudrate = self.baudrate_input.currentText()
         parity_str = self.parity_input.currentText()
         timeout_input = self.timeout_input.text()
-        timeout_input = None if timeout_input == "" else timeout_input
+        timeout_input = None if not timeout_input.strip() else timeout_input
         log_to_file = self.log_to_file_checkbox.isChecked()
         raw = self.raw_checkbox.isChecked()
         raw_only = self.raw_only_checkbox.isChecked()
         daily_file = self.daily_file_checkbox.isChecked()
         csv = self.csv_checkbox.isChecked()
 
-        config = normalize_sniffer_config(
-            port=port,
-            baudrate=baudrate,
-            parity_str=parity_str,
-            timeout_input=timeout_input,
-            log_to_file=log_to_file,
-            raw=raw,
-            raw_only=raw_only,
-            daily_file=daily_file,
-            csv=csv,
-            GUI=True,
-        )
+        try:
+            config = normalize_sniffer_config(
+                port=port,
+                baudrate=baudrate,
+                parity_str=parity_str,
+                timeout_input=timeout_input,
+                log_to_file=log_to_file,
+                raw=raw,
+                raw_only=raw_only,
+                daily_file=daily_file,
+                csv=csv,
+                GUI=True,
+            )
+        except ValueError as exc:
+            self.log_window.append(f"[ERROR] {exc}")
+            return
 
         self.log_window.append(
             f"<span style='color:yellow'>[INFO] Starting sniffer on "
-            f"{config['port']}, {config['baudrate']}, {parity_str}, Timeout: {config['timeout']}</span>"
+            f"{config['port']}, {config['baudrate']}, {parity_str}, Timeout: {config['timeout'] * 1000:g} ms</span>"
         )
 
         self.sniffer_thread = SnifferWorker(**config)
         self.sniffer_thread.log_signal.connect(self.update_log_window)
         self.sniffer_thread.parsed_data_signal.connect(self.update_parsed_data)
-        self.sniffer_thread.start()
-
+        self.sniffer_thread.finished.connect(self.sniffer_finished)
         self.start_btn.setEnabled(False)
         self.stop_btn.setEnabled(True)
+        self.sniffer_thread.start()
+
+    def sniffer_finished(self):
+        # Also restore the controls if the driver rejected a custom rate or
+        # capture stopped unexpectedly. Ignore a stale signal from an old worker.
+        if self.sender() is self.sniffer_thread:
+            self.start_btn.setEnabled(True)
+            self.stop_btn.setEnabled(False)
 
     def stop_sniffer(self):
         if self.sniffer_thread:

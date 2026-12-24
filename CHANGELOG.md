@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add low-speed baud presets (300, 600, 1200, 2400 and 4800) and editable custom baud rates in the GUI ([#11](https://github.com/niwciu/ModbusSniffer/issues/11)); retain 9600 as default.
+- Validate baud rate and timeout in both interfaces, report driver/port errors clearly and restore the GUI Start control after failure.
+- Use parity-aware RTU inter-frame timing up to 19200 baud and 1.75 ms above it; clarify that the CLI timeout is in milliseconds (and allow fractional milliseconds).
+
 - Fix missing Modbus RTU slave responses after inter-frame timeouts ([#13](https://github.com/niwciu/ModbusSniffer/issues/13)). Preserve one parser per capture and classify frames using candidate lengths, CRC, and validated transaction state.
 - Associate register read responses with the matching request address in the GUI and CSV output.
 - Add regression tests for separate request/response frames, missing responses, invalid CRCs, supported function codes, and GUI logging. FC05/FC06 identical requests and echoes remain inherently ambiguous in a passive capture; an identical consecutive frame is treated as an echo.

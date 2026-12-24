@@ -189,6 +189,7 @@ def test_start_sniffer_creates_thread(monkeypatch, app_instance):
             self.kw = kw
             self.log_signal = MagicMock()
             self.parsed_data_signal = MagicMock()
+            self.finished = MagicMock()
         def start(self):
             self.started = True
     monkeypatch.setattr("modbus_sniffer.gui.SnifferWorker", DummyThread)

@@ -9,7 +9,8 @@ made without the use of any modbus-specific library.
 import argparse
 import signal
 import sys
-from modbus_sniffer.sniffer_utils import normalize_sniffer_config
+import serial
+from modbus_sniffer.sniffer_utils import DEFAULT_BAUDRATE, normalize_sniffer_config, validate_baudrate, validate_timeout_ms
 from modbus_sniffer.serial_snooper import SerialSnooper
 from modbus_sniffer.main_logger import configure_logging
 
@@ -17,6 +18,20 @@ from modbus_sniffer.main_logger import configure_logging
 def signal_handler(sig, frame):
     print("\nGoodbye\n")
     sys.exit(0)
+
+
+def _parse_baudrate(value):
+    try:
+        return validate_baudrate(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
+def _parse_timeout_ms(value):
+    try:
+        return validate_timeout_ms(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
 def parse_args(argv=None):
@@ -32,9 +47,9 @@ def parse_args(argv=None):
     parser.add_argument(
         "-b",
         "--baudrate",
-        type=int,
-        default=9600,
-        help="Set the communication baud rate (default: 9600).",
+        type=_parse_baudrate,
+        default=DEFAULT_BAUDRATE,
+        help="Set a positive integer baud rate (default: 9600; supported rates depend on the serial adapter).",
     )
     parser.add_argument(
         "-r",
@@ -46,9 +61,9 @@ def parse_args(argv=None):
     parser.add_argument(
         "-t",
         "--timeout",
-        type=int,
+        type=_parse_timeout_ms,
         default=None,
-        help="Inter-frame timeout in seconds. If not set, an automatic calculation is used.",
+        help="Serial read/inter-frame timeout in milliseconds. If not set, an automatic calculation is used.",
     )
     parser.add_argument(
         "-l",
@@ -131,6 +146,9 @@ def main():
 
     except KeyboardInterrupt:
         signal_handler(signal.SIGINT, None)
+    except (serial.SerialException, ValueError, OSError) as exc:
+        log.error(f"Serial capture failed on {sniffer_config['port']} at {sniffer_config['baudrate']} baud: {exc}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
