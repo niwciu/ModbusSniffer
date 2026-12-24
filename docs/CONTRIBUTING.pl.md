@@ -57,15 +57,12 @@ Nie publikuj dokumentacji rozwojowej.
 
 ## Wydanie
 
-- Zakończ poprawki i dokumentację na develop.
-- Utwórz gałąź release, uzgodnij changelog i wersję pakietu; uruchom testy
-  i walidację dokumentacji.
-- Scal release z main i develop, utwórz tag `vX.Y.Z` na wydanym commicie.
-  Workflow tagu tworzy GitHub Release i publikuje dokumentację.
-- Zbuduj i zweryfikuj paczkę Python. Opublikuj ją przez autoryzowany proces
-  opiekuna projektu w [PyPI](https://pypi.org/project/modbus-sniffer/);
-  repo nie ma automatycznego workflow PyPI.
-- Sprawdź artefakty, instalację z PyPI oraz stronę PL/EN i zamknij powiązane issue.
+Postępuj według [procedury RELEASE.md](https://github.com/niwciu/ModbusSniffer/blob/main/RELEASE.md).
+Zawiera ona strategię gałęzi, sprawdzenie wersji oraz tagu, bezpieczny dry-run,
+publikację PyPI przez Trusted Publishing, GitHub Release i GitHub Pages,
+a także synchronizację main → develop. Szablon PR wydania obejmuje każdy
+wymagany etap. Zgłoszenia użytkowników pozostają otwarte do weryfikacji
+wszystkich publicznych kanałów dystrybucji.
 
 Filtrowanie, sortowanie, wyszukiwanie, konfigurowalne ścieżki logów,
 Modbus TCP i własne kody funkcji pozostają możliwymi kierunkami rozwoju.

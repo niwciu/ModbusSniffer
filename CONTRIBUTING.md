@@ -85,17 +85,12 @@ Do not publish development documentation.
 
 ## Release checklist (maintainers)
 
-- Merge all planned, tested fixes and the documentation PR into `develop`.
-- Branch for the release; reconcile the unpublished changelog entries, update
-  the package version and metadata, and run tests, package builds and docs validation.
-- Merge the release into `main` and back into `develop`. Tag the exact released
-  commit with `vX.Y.Z`; tag-triggered workflows build GitHub Release
-  artifacts and publish the versioned documentation to GitHub Pages.
-- Build and verify the Python distribution; publish the matching version to
-  [PyPI](https://pypi.org/project/modbus-sniffer/) through the maintainer's
-  authorized publishing process (there is no automatic PyPI publishing workflow).
-- Verify binaries, package installation from PyPI, published EN/PL pages and
-  release notes. Only then close associated user issues.
+Follow the [Release procedure](https://github.com/niwciu/ModbusSniffer/blob/main/RELEASE.md)
+for release branches, exact version/tag validation, safe dry runs, PyPI Trusted
+Publishing, GitHub Release and Pages publication, and the main-to-develop
+synchronization. The release PR template tracks every required step.
+Keep user-reported issues open until all public distribution channels have
+been verified.
 
 ## Roadmap
 
