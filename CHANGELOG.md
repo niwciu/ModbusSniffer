@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ensure the installed CLI and GUI start with Python 3.10 as well as Python 3.12 ([#10](https://github.com/niwciu/ModbusSniffer/issues/10)). The previously corrected multiline f-strings are now covered by compatibility tests and CI smoke tests of the installed package.
+
 - Add low-speed baud presets (300, 600, 1200, 2400 and 4800) and editable custom baud rates in the GUI ([#11](https://github.com/niwciu/ModbusSniffer/issues/11)); retain 9600 as default.
 - Validate baud rate and timeout in both interfaces, report driver/port errors clearly and restore the GUI Start control after failure.
 - Use parity-aware RTU inter-frame timing up to 19200 baud and 1.75 ms above it; clarify that the CLI timeout is in milliseconds (and allow fractional milliseconds).
