@@ -48,9 +48,7 @@ jobs:
         .venv/bin/flake8 src/modbus_sniffer
 
     - name: Run tests with Xvfb
-      uses: GabrielBB/xvfb-action@v1
-      with:
-        run: .venv/bin/pytest --cov=src/modbus_sniffer tests/
+      run: xvfb-run -a .venv/bin/pytest --cov=src/modbus_sniffer tests/
       env:
         QT_QPA_PLATFORM: offscreen
 
