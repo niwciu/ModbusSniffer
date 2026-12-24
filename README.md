@@ -7,12 +7,12 @@ inspect live logs or aggregate parsed frames using the PyQt6 GUI or CLI.
 [![GitHub release](https://img.shields.io/github/v/release/niwciu/ModbusSniffer)](https://github.com/niwciu/ModbusSniffer/releases)
 [![PyPI](https://img.shields.io/pypi/v/modbus-sniffer)](https://pypi.org/project/modbus-sniffer/)
 [![CI](https://github.com/niwciu/ModbusSniffer/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/niwciu/ModbusSniffer/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/niwciu/ModbusSniffer/blob/v1.1.0/LICENSE)
 
 **Documentation:** [English](https://niwciu.github.io/ModbusSniffer/) |
 [Polski](https://niwciu.github.io/ModbusSniffer/pl/)
 
-![ModbusSniffer GUI showing decoded RTU transactions](docs/img/gui-logs.png)
+![ModbusSniffer GUI showing decoded RTU transactions](https://raw.githubusercontent.com/niwciu/ModbusSniffer/v1.1.0/docs/img/gui-logs.png)
 
 ## Features
 
@@ -50,15 +50,15 @@ modbus-sniffer -p /dev/ttyUSB0 -b 115200 -r none
 
 The PyPI package, GitHub Release and published website track released versions;
 the `develop` branch contains newer, unreleased changes. If you are browsing a
-development checkout, see the [documentation sources](docs/index.md) and
-[CHANGELOG](CHANGELOG.md) for what is not yet released.
+development checkout, see the [documentation sources](https://github.com/niwciu/ModbusSniffer/tree/main/docs) and
+[CHANGELOG](https://github.com/niwciu/ModbusSniffer/blob/main/CHANGELOG.md) for what is not yet released.
 
 ## Contributing and support
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for source installation, tests, builds and
+Read [CONTRIBUTING.md](https://github.com/niwciu/ModbusSniffer/blob/main/CONTRIBUTING.md) for source installation, tests, builds and
 the release workflow. Report bugs or suggest features via
 [GitHub Issues](https://github.com/niwciu/ModbusSniffer/issues).
 
-MIT licensed; see [LICENSE](LICENSE). Based on
+MIT licensed; see [LICENSE](https://github.com/niwciu/ModbusSniffer/blob/v1.1.0/LICENSE). Based on
 [BADAndrea/ModbusSniffer](https://github.com/BADAndrea/ModbusSniffer), maintained
 by [niwciu](https://github.com/niwciu).

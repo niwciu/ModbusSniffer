@@ -6,6 +6,14 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      package_release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   test_and_lint:
@@ -125,6 +133,19 @@ jobs:
           file dist/ModbusSniffer
         fi
 
+    - name: Package Linux binary
+      if: inputs.package_release == true
+      run: |
+        mkdir -p release
+        tar -czf release/ModbusSniffer-linux.tar.gz -C dist ModbusSniffer
+
+    - uses: actions/upload-artifact@v7
+      if: inputs.package_release == true
+      with:
+        name: ubuntu-build
+        path: release/ModbusSniffer-linux.tar.gz
+        if-no-files-found: error
+
   build_windows:
     name: Build Windows Binary
     runs-on: windows-latest
@@ -163,6 +184,20 @@ jobs:
           Write-Output "Binary file exists:"
           Get-ChildItem -Path dist\ModbusSniffer.exe
         }
+    - name: Package Windows binary
+      if: inputs.package_release == true
+      run: |
+        New-Item -ItemType Directory -Force -Path "release", "dist\images" | Out-Null
+        Copy-Item -Path "images\icon.ico" -Destination "dist\images\icon.ico"
+        Compress-Archive -Path dist\* -DestinationPath release\ModbusSniffer-windows.zip
+
+    - uses: actions/upload-artifact@v7
+      if: inputs.package_release == true
+      with:
+        name: windows-build
+        path: release/ModbusSniffer-windows.zip
+        if-no-files-found: error
+
   documentation:
     name: Validate bilingual documentation
     runs-on: ubuntu-latest
@@ -173,7 +208,13 @@ jobs:
         python-version: '3.12'
     - name: Install documentation dependencies
       run: python -m pip install -r requirements-docs.txt
-    - name: Build and verify local links (no deployment)
-      run: |
-        python scripts/build_docs.py
-        python scripts/build_docs.py --site-url http://localhost:8000/
+    - name: Build and verify production documentation (no deployment)
+      run: python scripts/build_docs.py
+
+    - uses: actions/upload-pages-artifact@v5
+      if: inputs.package_release == true
+      with:
+        path: site
+
+    - name: Validate root-hosted preview (no deployment)
+      run: python scripts/build_docs.py --site-url http://localhost:8000/

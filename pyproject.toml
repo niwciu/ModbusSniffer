@@ -1,9 +1,20 @@
 [project]
 name = "modbus-sniffer"
-version = "1.0.3"
+version = "1.1.0"
+requires-python = ">=3.10"
 description = "Sniffer for Modbus RTU traffic with CLI and GUI"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["modbus", "rtu", "rs485", "serial", "sniffer", "analyzer"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.12",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: System :: Networking :: Monitoring"
+]
 authors = [{ name = "niwciu", email = "niwciu@gmail.com" }]
 dependencies = [
   "pyserial",
@@ -11,9 +22,17 @@ dependencies = [
   "rich"
 ]
 
+[project.urls]
+Homepage = "https://github.com/niwciu/ModbusSniffer"
+Documentation = "https://niwciu.github.io/ModbusSniffer/"
+Repository = "https://github.com/niwciu/ModbusSniffer"
+Issues = "https://github.com/niwciu/ModbusSniffer/issues"
+Changelog = "https://github.com/niwciu/ModbusSniffer/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 dev = [
   "pytest",
+  "tomli; python_version < '3.11'",
   "pytest-cov",
   "pytest-qt",
   "flake8",
@@ -26,7 +45,7 @@ modbus-sniffer = "modbus_sniffer.cli:main"
 modbus-sniffer-gui = "modbus_sniffer.gui:main"
 
 [build-system]
-requires = ["setuptools", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
@@ -37,7 +56,7 @@ where = ["src"]
 
 [tool.black]
 line-length = 150
-target-version = ["py312"]
+target-version = ["py310"]
 exclude = '''
 /(
     \.git
