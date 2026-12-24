@@ -44,7 +44,7 @@ Common fields: `timestamp`, `slave_id`, `function`, `function_name`,
 `message_type`, `direction`, `data_address`, `data_qty`, `byte_cnt`,
 `data` and `exception_code`. Fields not applicable to a particular function
 can be empty. FC23 uses `read_address`, `read_quantity`, `write_address`,
-`write_quantity`. Current FC23 request data also contains `byte_count`.
+`write_quantity`. FC23 requests expose the data byte count as `byte_cnt` (legacy alias `byte_count`). A matched FC23 response exposes the read address and returned register count; the address is empty when unmatched.
 The actual data representation is function-dependent (bits, bytes or words).
 
 ## SerialSnooper

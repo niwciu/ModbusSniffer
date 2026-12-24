@@ -388,7 +388,8 @@ class ModbusParser:
             read_quantity=read_qty,
             write_address=write_address,
             write_quantity=write_qty,
-            byte_count=2 * write_qty,
+            byte_cnt=byte_count,
+            byte_count=byte_count,  # Retain the legacy FC23 field for API consumers.
             data=values,
             # Additional parser data for table view gnerator
             direction="master",
@@ -567,12 +568,18 @@ class ModbusParser:
         values = self._parse_data_words(data)
         self._log_data(f"Slave\t-> ID: {sid}, FC: 0x{fc:02x}, Read byte count: {byte_count}, Data: {values}")
         pending = self.pendingRequests.get((sid, fc))
+        address = ""
         if pending and pending["read_quantity"] == len(values):
-            self._log_csv(datetime.now().isoformat(), sid, "READ", pending["read_address"], len(values), values)
+            address = pending["read_address"]
+            self._log_csv(datetime.now().isoformat(), sid, "READ", address, len(values), values)
         return self._common_frame(
             # MODBUS Application Protocol Specification V1.1b value set
             slave_id=sid,
             function=fc,
+            data_address=address,
+            data_qty=len(values),
+            read_address=address,
+            read_quantity=len(values),
             byte_cnt=byte_count,
             data=values,
             # Additional parser data for table view gnerator

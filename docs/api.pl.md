@@ -45,7 +45,7 @@ Typowe pola: `timestamp`, `slave_id`, `function`, `function_name`,
 `message_type`, `direction`, `data_address`, `data_qty`, `byte_cnt`,
 `data` i `exception_code`. Pola nieistotne dla danej funkcji mogą być puste.
 FC23 używa `read_address`, `read_quantity`, `write_address`,
-`write_quantity`; jego zapytanie ma też `byte_count`. Reprezentacja
+`write_quantity`; zapytanie udostępnia liczbę bajtów w `byte_cnt` (starszy alias `byte_count`). Dopasowana odpowiedź FC23 udostępnia adres odczytu i liczbę zwróconych rejestrów; przy braku dopasowania adres pozostaje pusty. Reprezentacja
 danych zależy od funkcji (bity, bajty lub słowa).
 
 ## SerialSnooper

@@ -84,9 +84,10 @@ Niektóre pola pozostają puste, jeśli nie dotyczą danej ramki.
 | Data Address | Adres początkowy rejestru/cewki w HEX, jeśli dostępny |
 | Data Qty | Liczba rejestrów lub cewek, jeśli dostępna |
 | Byte Count | Liczba bajtów danych, jeśli dostępna |
-| Data | Wartości HEX; kod wyjątku sprawdzaj w Logs |
+| Data | Wartości HEX lub zdekodowany kod wyjątku |
 | Occurrences | Liczba ramek zgrupowanych w wierszu |
 
-FC23 zawiera oddzielne adresy i ilości odczytu/zapisu. Obecny klucz agregacji
-nie rozróżnia wszystkich kombinacji adresów FC23; pojedyncze transakcje
-sprawdzaj w Logs. Filtrowanie, sortowanie i wyszukiwanie nie są zaimplementowane.
+Wiersze zapytań FC23 rozróżniają oddzielne pary adresu i ilości odczytu/zapisu.
+Wiersz odpowiedzi wskazuje dopasowany adres odczytu i liczbę zwróconych
+rejestrów; przy braku dopasowania adres pozostaje pusty. Wiersze wyjątków
+pokazują kod wyjątku w Data. Filtrowanie, sortowanie i wyszukiwanie nie są zaimplementowane.
