@@ -61,6 +61,14 @@ class SerialSnooper:
         self.data = bytearray(0)
         self.trashdata = False
         self.trashdataf = bytearray(0)
+        # One parser per capture session, not per inter-frame timeout.
+        self.modbus_parser = ModbusParser(
+            self.log,
+            self.csv_logger,
+            self.raw_log,
+            self.trashdata,
+            on_parsed=self.emit_parsed_data,
+        )
 
     def __enter__(self):
         return self
@@ -98,14 +106,7 @@ class SerialSnooper:
         if len(data) <= 0:
             # Check if we have something that might form a valid modbus frame
             if len(self.data) > 2:
-                modbus_parser = ModbusParser(
-                    self.log,
-                    self.csv_logger,
-                    self.raw_log,
-                    self.trashdata,
-                    on_parsed=self.emit_parsed_data,
-                )
-                self.data = modbus_parser.decodeModbus(self.data)
+                self.data = self.modbus_parser.decodeModbus(self.data)
             return
 
         # Otherwise, accumulate and decode as normal
