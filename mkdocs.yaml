@@ -1,15 +1,22 @@
 site_name: ModbusSniffer
-site_description: Lightweight Modbus RTU Sniffer with GUI
+site_description: Passive Modbus RTU analyzer for Windows and Linux
 site_url: https://niwciu.github.io/ModbusSniffer/
 repo_url: https://github.com/niwciu/ModbusSniffer
 
 nav:
   - Home: index.md
   - Installation: installation.md
-  - API Reference: api.md
+  - GUI: gui.md
+  - CLI: cli.md
+  - Architecture: architecture.md
+  - FAQ: faq.md
+  - Python API: api.md
   - Contributing: CONTRIBUTING.md
+  - Changelog: CHANGELOG.md
+  - License: LICENSE.md
 
 plugins:
+  - search
   - i18n:
       languages:
         - locale: en
@@ -19,6 +26,17 @@ plugins:
         - locale: pl
           name: Polski
           build: true
+          nav_translations:
+            Home: Strona główna
+            Installation: Instalacja
+            GUI: Interfejs graficzny
+            CLI: Wiersz poleceń
+            Architecture: Architektura
+            FAQ: FAQ
+            Python API: API Python
+            Contributing: Współtworzenie
+            Changelog: Historia zmian (EN)
+            License: Licencja (EN)
 
 theme:
   name: material
@@ -26,30 +44,31 @@ theme:
   logo: img/icon-4.png
   favicon: img/icon-4.png
   features:
-    - navigation.instant.prefetch
     - navigation.top
     - navigation.sections
     - navigation.expand
     - content.code.copy
-    - content.action.edit
     - content.tabs.link
     - content.tooltips
-    - content.code.annotate
-    - header.autohide
     - toc.integrate
-    - footer.social
-    - palette.toggle
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: blue
       accent: light blue
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: blue
       accent: cyan
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
 
 markdown_extensions:
+  - attr_list
   - admonition
   - toc:
       permalink: true
@@ -58,26 +77,15 @@ markdown_extensions:
       custom_fences:
         - name: mermaid
           class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_div_format
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight
   - pymdownx.inlinehilite
-  - pymdownx.emoji:
-      emoji_generator: !!python/name:materialx.emoji.to_svg
   - pymdownx.tabbed:
       alternate_style: true
-  - pymdownx.snippets
   - pymdownx.tasklist:
       custom_checkbox: true
 
 extra:
-  language_switcher:
-    label: "Select Language"
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/niwciu/ModbusSniffer
-    - icon: fontawesome/solid/envelope
-      link: mailto:niwciu@gmail.com
-
-extra_javascript:
-  - https://unpkg.com/mermaid@10.6.1/dist/mermaid.min.js
-  - js/mermaid-init.js

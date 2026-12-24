@@ -1,118 +1,107 @@
+# Contributing to ModbusSniffer
 
-# 🐍 ModbusSniffer – Free Modbus RTU Analyzer with GUI (Python / PyQt6)
+Thank you for helping improve this Modbus RTU analyzer. For user documentation,
+see [English](https://niwciu.github.io/ModbusSniffer/) and
+[Polish](https://niwciu.github.io/ModbusSniffer/pl/) guides. The website describes
+released versions; development documentation is in the repository's `docs/` directory.
 
-A lightweight and user-friendly Modbus RTU sniffer tool with a graphical interface.  
-Easily analyze and debug communication between PLCs, HMIs, and other Modbus RTU devices via serial ports.
+## Report a problem
 
-[![GitHub release](https://img.shields.io/github/v/release/niwciu/ModbusSniffer)](https://github.com/niwciu/ModbusSniffer/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Open a [GitHub issue](https://github.com/niwciu/ModbusSniffer/issues) with the
+ModbusSniffer version and installation method, OS, Python version (if applicable),
+serial adapter, baud rate, parity, timeout and reproduction steps. Include a
+short, sanitized log or capture if useful. Do not post confidential bus data.
 
-<div align="center">
-  <img src="https://niwciu.github.io/ModbusSniffer/gui.gif" alt="ModbusSniffer GUI demo" />
-  <p><em>Live preview of ModbusSniffer GUI in action</em></p>
-</div>
+## Develop locally
 
----
-
-## 🚀 Why ModbusSniffer (This Fork)?
-
-### 🔍 General Highlights
-
-- 🧰 Sniffs raw Modbus RTU frames from serial ports (RS-485, USB)
-- 🖥️ Graphical User Interface (PyQt6) — no terminal needed
-- 📋 Frame table: Real-time view with decoded address, function code, and data
-- 🌈 Live Logging: Color-coded request–response pairs, unmatched requests highlighted
-- 🪟 Cross-platform: Windows & Linux
-- 🆓 Free & Open Source (MIT license)
-
-### 🛠️ Why This Fork (What's New)
-
-- 💻 Modular code refactor — clear separation into modules and classes
-- 🧠 Rewritten Modbus parser (`ModbusParser` class) with clean structure
-- 🖥️ Fully integrated GUI (previously only CLI)
-- 🔄 All command-line functionality preserved and upgraded into the GUI
-
----
-
-## 🆕 What’s New
-
-See the full [CHANGELOG.md](https://github.com/niwciu/ModbusSniffer/blob/main/CHANGELOG.md) for details.
-
----
-
-## 🔧 ToDo
-- Improve GUI with:
-  - Add frame filtering
-- Add posibility to set log files path 
-
-## 🗺️ Roadmap
-- Support for Modbus TCP
-- Custom function code decoding
-- Advanced filtering and analysis tools
-- Plugin system for extensions
-
-## 📚 Documentation & Support
-
-- Detailed documentation will be available in the `docs/` folder soon.
-- Questions or issues? Open an [issue](https://github.com/niwciu/ModbusSniffer/issues) or join the [Discussions](https://github.com/niwciu/ModbusSniffer/discussions).
-
-## 🧪 Testing
-
-Run tests with pytest:
+Clone the repository and work from `develop`. Python 3.12 is recommended;
+the CI additionally tests Python 3.10 for legacy compatibility.
 
 ```bash
-pip install -e .[dev]
-pytest
+git clone https://github.com/niwciu/ModbusSniffer.git
+cd ModbusSniffer
+git switch develop
+python -m venv .venv
 ```
 
-Coverage report:
-```bash
-pytest --cov=modbus_sniffer
-```
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the repository  
-2. Create your feature branch (`git checkout -b feature-name`)  
-3. Commit your changes (`git commit -m "Add feature"`)  
-4. Push to branch (`git push origin feature-name`)  
-5. Open a Pull Request  
-
-After cloning the repository and setting up a virtual environment, you can install all development tools (used in CI/CD pipeline and for local testing, linting, and packaging) with:
+Activate on Linux: `source .venv/bin/activate`; on Windows PowerShell:
+`.\.venv\Scripts\Activate.ps1`.
 
 ```bash
-pip install -e .[dev]
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+modbus-sniffer --help
+modbus-sniffer-gui
 ```
-This includes formatters, linters, type checkers, test runners, and build tools.
 
----
+See the [installation guide](https://niwciu.github.io/ModbusSniffer/installation/)
+for Qt libraries, serial permissions and packaged binary builds.
 
-## 🤝 Acknowledgments
+## Quality gates
 
-Thanks to the original author [BADAndrea](https://github.com/BADAndrea) for the initial ModbusSniffer implementation.  
-Special thanks to all contributors and the open-source community for feedback and improvements.
+```bash
+python -m flake8 src/modbus_sniffer
+python -m pytest -q
+```
 
----
+Linux headless: set `QT_QPA_PLATFORM=offscreen` or run
+`xvfb-run -a python -m pytest`. Tests use simulated serial data; they do not
+require real Modbus hardware. Add regression tests for defects and cover both
+interfaces where applicable.
 
-## 📜 License
+To test a non-editable installed distribution in a fresh virtual environment
+on Linux, run `python -m pip install ".[dev]"` (without `-e`), then
+`QT_QPA_PLATFORM=offscreen python -I tests/smoke_installed_package.py`. CI runs
+lint, unit tests and installed entry-point smoke tests on Python 3.10 and 3.12,
+then builds Windows and Linux executables.
 
-This project is licensed under the MIT License — see the [LICENSE](https://github.com/niwciu/ModbusSniffer/blob/main/LICENSE) file.
+## Branches and changes
 
-This project is a fork of [BADAndrea ModbusSniffer](https://github.com/BADAndrea/ModbusSniffer)  
-Fork maintained by **niwciu** with enhancements described above.
+1. Fork or clone, synchronize `develop`, and create a focused feature or fix branch.
+2. Implement the change with tests and update the documentation (EN and PL) and
+   the **Unreleased** changelog, without changing the package version.
+3. Open a PR targeting `develop`; reference the relevant issue. Confirm CI passes
+   before merging. Keep user-reported issues open until their fix is released.
+4. Maintain consistent formatting and avoid unrelated changes.
 
----
+## Documentation
 
-❤️ Thank you for using this version of ModbusSniffer!
+MkDocs generates the bilingual site. The navigation and theme are in
+`mkdocs.yaml`; pages use matching English `.md` and Polish `.pl.md` filenames.
+Before building, run these commands from the repository root in an isolated
+virtual environment:
 
-<div align="center">
+```bash
+python -m pip install -r requirements-docs.txt
+python scripts/build_docs.py
+```
 
----
-<img src="https://github.com/user-attachments/assets/f4825882-e285-4e02-a75c-68fc86ff5716" alt="myEmbeddedWayBanerWhiteSmaller"/>
+This stages the root changelog, contributing guide and license, runs
+`mkdocs build --strict`, and checks generated local links and images. To preview
+after a successful build, use `python -m http.server 8000 --directory site`
+and open `http://localhost:8000/` and `/pl/`. Check both languages,
+mobile widths and light/dark palettes. Use synthetic captures for examples.
+Do not publish development documentation.
 
----
-</div>
+## Release checklist (maintainers)
+
+- Merge all planned, tested fixes and the documentation PR into `develop`.
+- Branch for the release; reconcile the unpublished changelog entries, update
+  the package version and metadata, and run tests, package builds and docs validation.
+- Merge the release into `main` and back into `develop`. Tag the exact released
+  commit with `vX.Y.Z`; tag-triggered workflows build GitHub Release
+  artifacts and publish the versioned documentation to GitHub Pages.
+- Build and verify the Python distribution; publish the matching version to
+  [PyPI](https://pypi.org/project/modbus-sniffer/) through the maintainer's
+  authorized publishing process (there is no automatic PyPI publishing workflow).
+- Verify binaries, package installation from PyPI, published EN/PL pages and
+  release notes. Only then close associated user issues.
+
+## Roadmap
+
+Filtering, sorting and searching captured records, configurable log locations,
+Modbus TCP and custom function code decoding are potential future features,
+not current capabilities.
+
+See [LICENSE](https://github.com/niwciu/ModbusSniffer/blob/main/LICENSE).
+Thanks to [BADAndrea](https://github.com/BADAndrea) and all contributors.

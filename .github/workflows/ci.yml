@@ -163,3 +163,15 @@ jobs:
           Write-Output "Binary file exists:"
           Get-ChildItem -Path dist\ModbusSniffer.exe
         }
+  documentation:
+    name: Validate bilingual documentation
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Install documentation dependencies
+      run: python -m pip install -r requirements-docs.txt
+    - name: Build and verify local links (no deployment)
+      run: python scripts/build_docs.py
