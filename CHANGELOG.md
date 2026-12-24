@@ -1,25 +1,31 @@
 # Changelog
 
-# v1.0.4 – What’s Changed 🚀
+# v1.1.0 – What’s Changed 🚀
 
 ## 🚀 Feature Enhancements
-- 📶 Extended baudrate options in GUI combo box to include 230400, 460800, and 921600
+- 📶 Added low-speed presets (300, 600, 1200, 2400 and 4800 baud), extended high-speed options through 921600, and support for custom baud rates in the GUI and CLI ([#11](https://github.com/niwciu/ModbusSniffer/issues/11)).
+- ⏱️ Improved parity-aware automatic RTU timing and configurable serial read timeout in milliseconds.
+- 🎛️ Added consistent baud rate and timeout validation, clear serial driver errors and GUI Start/Stop restoration after capture failure.
+
+## 🐛 Bug Fixes
+- 🔧 Fixed missing Modbus RTU slave responses after inter-frame timeouts by preserving parser state and validating request/response candidates with CRC ([#13](https://github.com/niwciu/ModbusSniffer/issues/13)).
+- 📈 Associated register responses with the matching request address in the parsed GUI data and CSV output.
+- 🐍 Corrected the multiline f-string syntax incompatibility with Python 3.10 ([#10](https://github.com/niwciu/ModbusSniffer/issues/10)).
+- 🖥️ Fixed FC23 read/write range aggregation, matched response addresses and byte counts, and display of Modbus exception codes in Parsed Data ([#20](https://github.com/niwciu/ModbusSniffer/issues/20)).
 
 ## 📚 Documentation Updates
-- 📝 Improved Polish documentation pages with standardized emojis and added UI section
-- 🖼️ Added application screenshots and fixed main icon references
-- 🔄 Reorganized and fixed Polish index page structure
-- 📖 General documentation improvements and updates
+- 📝 Reworked README and bilingual documentation, including the GUI color legend, serial configuration, CLI, logging, architecture and actual Python API examples ([#12](https://github.com/niwciu/ModbusSniffer/issues/12), [#16](https://github.com/niwciu/ModbusSniffer/issues/16)).
+- 🖼️ Updated GUI screenshots with simulated RTU captures; localized navigation, fixed links and improved language switching, search index verification and the bilingual 404 page.
+- 🧭 Documented serial adapter limitations, the ambiguity of identical FC05/FC06 echoes, and the difference between decoded and absent responses.
+- 📋 Added a release procedure and release PR checklist.
 
-## 🧪 Test Suite Fixes
-- 🐛 Fixed AttributeError in ModbusParser by initializing `bufferIndex` in `__init__`
-- 🔧 Updated GUI tests to use correct imports (QStyleOptionViewItem from QtWidgets)
-- 🛠️ Added proper mocking for serial.Serial in tests to prevent real hardware access
-- ✅ Fixed assertions in parser tests and GUI add_parsed_data method to use safe dict access
-- ⚙️ Configured pytest for source coverage instead of installed package
+## 🧪 Testing & CI/CD Improvements
+- ✅ Added regression tests for frame decoding, response association, baud rates, GUI aggregation and exceptions, Python 3.10 syntax, and runnable documentation examples.
+- 🧪 Added Python 3.10/3.12 compatibility checks and installed CLI/GUI startup tests; improved cross-platform build workflows.
+- 🌐 Added strict non-deploying MkDocs validation for production and preview paths, including both languages, links and search.
+- 📦 Added versioned wheel/sdist build, metadata and installation checks, coordinated GitHub Release, PyPI Trusted Publishing and GitHub Pages deployment from a single tag. Manual build validation does not publish.
 
-**Full Changelog**: https://github.com/niwciu/ModbusSniffer/compare/v1.0.3...v1.0.4
-
+**Full Changelog**: https://github.com/niwciu/ModbusSniffer/compare/v1.0.3...v1.1.0
 
 # v1.0.3 – What’s Changed 🚀
 

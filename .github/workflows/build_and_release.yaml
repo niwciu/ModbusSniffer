@@ -2,143 +2,226 @@ name: Build & Release
 
 on:
   push:
-    tags:
-      - 'v*'  # Uruchamiaj tylko przy tagach np. v1.0.2
-  workflow_dispatch: 
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: 'Leave empty for dry-run. Only the exact existing vX.Y.Z tag may be dispatched for publication.'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build_ubuntu:
+  validate_release:
+    name: Validate release metadata and ref
     runs-on: ubuntu-latest
-
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+      publish: ${{ steps.validate.outputs.publish }}
+      source_date_epoch: ${{ steps.validate.outputs.source_date_epoch }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Validate tag, package version, and notes
+      id: validate
+      env:
+        PUBLISH_TAG: ${{ inputs.publish_tag }}
+      run: |
+        set -euo pipefail
+        VERSION=$(python -c 'from scripts.release_metadata import project_version; print(project_version()["version"])')
+        TAG="v${VERSION}"
+        PUBLISH=false
+        if [[ "$GITHUB_EVENT_NAME" == push || -n "$PUBLISH_TAG" ]]; then
+          [[ "$GITHUB_REF" == "refs/tags/$TAG" ]] || { echo "::error::Publication requires exact version tag $TAG"; exit 1; }
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$PUBLISH_TAG" == "$TAG" ]] || { echo "::error::Explicit dispatch tag mismatch"; exit 1; }
+          fi
+          [[ "$(git rev-parse "refs/tags/$TAG^{commit}")" == "$(git rev-parse HEAD)" ]]
+          git fetch origin main
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::Release commit must be in main"; exit 1; }
+          PUBLISH=true
+        fi
+        python scripts/release_metadata.py --tag "$TAG" --notes release-notes.md
+        printf 'tag=%s\npublish=%s\nsource_date_epoch=%s\n' "$TAG" "$PUBLISH" "$(git show -s --format=%ct HEAD)" >> "$GITHUB_OUTPUT"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: release-notes
+        path: release-notes.md
+        if-no-files-found: error
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12.3'
+  verify_and_build:
+    name: CI, binary packages and documentation
+    needs: validate_release
+    uses: ./.github/workflows/ci.yml
+    with:
+      package_release: true
 
-      - name: Install dependencies & build
-        run: |
-          python3 -m venv venv
-          source venv/bin/activate
-          pip install -r install_scripts/requirements.txt
-          pip install pyinstaller
-          pyinstaller --onefile --name "ModbusSniffer" --paths="src" src/modbus_sniffer/gui.py
-          chmod +x dist/ModbusSniffer
-
-      - name: Create Release Package
-        run: |
-          mkdir -p release
-          tar -czvf release/ModbusSniffer-linux.tar.gz -C dist ModbusSniffer
-          ls -al release
-          
-      - name: Upload Ubuntu artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ubuntu-build
-          path: release/ModbusSniffer-linux.tar.gz
-
-  build_windows:
-    name: Build Windows Binary
-    runs-on: windows-latest
+  build_python:
+    name: Build wheel and source distribution
+    needs: validate_release
+    runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-
-    - uses: actions/setup-python@v4
+    - uses: actions/checkout@v6
+    - uses: actions/setup-python@v6
       with:
-        python-version: '3.12.3'
-
-    - name: Install Python dependencies
+        python-version: '3.12'
+    - name: Build and validate distributions
+      env:
+        SOURCE_DATE_EPOCH: ${{ needs.validate_release.outputs.source_date_epoch }}
       run: |
-        python -m venv .venv
-        .venv\Scripts\pip install --upgrade pip
-        .venv\Scripts\pip install -e ".[dev]"
-
-    - name: Build Windows binary
-      run: |
-        .venv\Scripts\pyinstaller `
-          --onefile `
-          --noconsole `
-          --name "ModbusSniffer" `
-          --paths="src" `
-          --hidden-import modbus_sniffer.modbus_parser_new `
-          --icon="images/icon.ico" `
-          src/modbus_sniffer/gui.py
-    - name: Create Release Package
-      run: |
-        mkdir release
-        Copy-Item -Path "images\icon.ico" -Destination "dist\images"
-        Compress-Archive -Path dist\* -DestinationPath release\ModbusSniffer-windows.zip
-
-    - name: Upload Windows artifact
-      uses: actions/upload-artifact@v4
+        python -m pip install --upgrade pip build twine
+        python -m build --outdir dist/python
+        python -m twine check --strict dist/python/*
+        python scripts/release_metadata.py --tag "${{ needs.validate_release.outputs.tag }}" --distributions dist/python
+    - uses: actions/upload-artifact@v7
       with:
-        name: windows-build
-        path: release\ModbusSniffer-windows.zip
+        name: python-distributions
+        path: dist/python/
+        if-no-files-found: error
+
+  smoke_distributions:
+    name: Smoke ${{ matrix.distribution }} (Python ${{ matrix.python }})
+    needs: build_python
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: '3.10'
+            os: ubuntu-24.04
+            distribution: wheel
+            pattern: '*.whl'
+          - python: '3.10'
+            os: ubuntu-24.04
+            distribution: sdist
+            pattern: '*.tar.gz'
+          - python: '3.12'
+            os: ubuntu-latest
+            distribution: wheel
+            pattern: '*.whl'
+          - python: '3.12'
+            os: ubuntu-latest
+            distribution: sdist
+            pattern: '*.tar.gz'
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-python@v6
+      with:
+        python-version: ${{ matrix.python }}
+    - uses: actions/download-artifact@v8
+      with:
+        name: python-distributions
+        path: dist/python
+    - name: Install system dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libegl-mesa0 libegl1 libgl1 libgl1-mesa-dri xvfb libxrender1 libxext6 libxrandr2 libxi6 libfontconfig1 libxcb-glx0 libxcb-render0 libxcb-shape0 libxcb-xfixes0
+    - name: Install actual distribution and start its CLI and GUI
+      env:
+        QT_QPA_PLATFORM: offscreen
+      timeout-minutes: 5
+      run: |
+        python -m venv .pkg-venv
+        .pkg-venv/bin/python -m pip install --upgrade pip
+        .pkg-venv/bin/python -m pip install dist/python/${{ matrix.pattern }}
+        xvfb-run -a .pkg-venv/bin/python -I tests/smoke_installed_package.py
+
+  publish_pypi:
+    name: Publish and verify PyPI
+    if: needs.validate_release.outputs.publish == 'true'
+    needs: [validate_release, verify_and_build, build_python, smoke_distributions]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/modbus-sniffer/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - uses: actions/download-artifact@v8
+      with:
+        name: python-distributions
+        path: dist/python
+    - name: Refuse conflicting existing version, prepare missing files only
+      id: pending
+      run: |
+        python scripts/pypi_guard.py dist/python --pending dist/pending
+        if compgen -G 'dist/pending/*' > /dev/null; then
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+        else
+          echo 'publish=false' >> "$GITHUB_OUTPUT"
+        fi
+    - name: Publish using PyPI Trusted Publishing
+      if: steps.pending.outputs.publish == 'true'
+      uses: pypa/gh-action-pypi-publish@release/v1
+      with:
+        packages-dir: dist/pending/
+    - name: Verify published file hashes
+      run: python scripts/pypi_guard.py dist/python --verify
 
   release:
-    needs: [build_ubuntu, build_windows]
+    name: Create GitHub Release
+    if: needs.validate_release.outputs.publish == 'true'
+    needs: [validate_release, publish_pypi]
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: write
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+    - uses: actions/download-artifact@v8
+      with:
+        name: ubuntu-build
+        path: release/
+    - uses: actions/download-artifact@v8
+      with:
+        name: windows-build
+        path: release/
+    - uses: actions/download-artifact@v8
+      with:
+        name: python-distributions
+        path: release/
+    - uses: actions/download-artifact@v8
+      with:
+        name: release-notes
+        path: notes/
+    - name: Create checksums
+      run: |
+        cd release
+        sha256sum ModbusSniffer-linux.tar.gz ModbusSniffer-windows.zip *.whl *.tar.gz | sort -u > SHA256SUMS.txt
+    - name: Publish release notes and artifacts
+      uses: softprops/action-gh-release@v3
+      with:
+        tag_name: ${{ needs.validate_release.outputs.tag }}
+        name: ${{ needs.validate_release.outputs.tag }}
+        body_path: notes/release-notes.md
+        fail_on_unmatched_files: true
+        files: |
+          release/ModbusSniffer-linux.tar.gz
+          release/ModbusSniffer-windows.zip
+          release/modbus_sniffer-*.whl
+          release/modbus_sniffer-*.tar.gz
+          release/SHA256SUMS.txt
 
-      - name: Extract changelog for tag
-        id: changelog
-        run: |
-          if [[ "${GITHUB_REF}" =~ refs/tags/ ]]; then
-            TAG_NAME="${GITHUB_REF#refs/tags/}"
-            echo "Extracted TAG_NAME: $TAG_NAME"
-      
-            CONTENT=$(awk -v tag="$TAG_NAME" '
-              BEGIN { found=0 }
-              $0 ~ "^# +" tag {
-                found=1
-              }
-              found && $0 ~ "^# +v[0-9]+\\.[0-9]+\\.[0-9]+" && $0 !~ tag {
-                exit
-              }
-              found { print }
-            ' CHANGELOG.md)
-      
-            echo "Extracted changelog:"
-            echo "$CONTENT"
-      
-            echo "changelog<<EOF" >> $GITHUB_OUTPUT
-            echo "$CONTENT" >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
-      
-            echo "release_name=$TAG_NAME" >> $GITHUB_OUTPUT
-          else
-            echo "Not a tag release. Skipping changelog extraction."
-            echo "changelog=No changelog found." >> $GITHUB_OUTPUT
-            echo "release_name=Unnamed release" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Download Ubuntu artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: ubuntu-build
-          path: dist/
-
-      - name: Download Windows artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: windows-build
-          path: dist/
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: ${{ steps.changelog.outputs.release_name }}
-          body: ${{ steps.changelog.outputs.changelog }}
-          files: |
-            dist/ModbusSniffer-linux.tar.gz
-            dist/ModbusSniffer-windows.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
+  deploy_pages:
+    name: Publish documentation
+    if: needs.validate_release.outputs.publish == 'true'
+    needs: [validate_release, release]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy_app_page.yml

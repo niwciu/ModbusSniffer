@@ -4,13 +4,13 @@ from modbus_sniffer.sniffer_utils import normalize_sniffer_config, calcTimeout
 
 
 def test_calcTimeout_low_baudrate():
-    assert abs(calcTimeout(9600) - (36 / 9600)) < 1e-6
-    assert abs(calcTimeout(19200) - 0.001850) < 1e-6  # test boundary condition
+    assert calcTimeout(9600) == pytest.approx(35 / 9600)
+    assert calcTimeout(19200) == pytest.approx(35 / 19200)  # inclusive boundary
 
 
 def test_calcTimeout_high_baudrate():
-    assert calcTimeout(20000) == 0.001850
-    assert calcTimeout(115200) == 0.001850
+    assert calcTimeout(20000) == 0.001750
+    assert calcTimeout(115200) == 0.001750
 
 
 @pytest.mark.parametrize(

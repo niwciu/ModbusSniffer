@@ -1,0 +1,66 @@
+name: Start Versioned Release
+
+# Deliberate, maintainer-driven operation. Ordinary Build & Release dispatches
+# remain dry runs. A GITHUB_TOKEN tag push does not emit another workflow, so
+# this job explicitly dispatches Build & Release at the verified existing tag.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact stable tag (for example v1.1.0)'
+        type: string
+        required: true
+      expected_sha:
+        description: 'Exact 40-character main commit SHA with green CI'
+        type: string
+        required: true
+      confirm:
+        description: 'I authorize public release of this exact tag and commit'
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: create-release-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Create verified release tag and dispatch publisher
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && inputs.confirm == true
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Verify main CI, create annotated tag and dispatch
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ inputs.version }}
+        EXPECTED_SHA: ${{ inputs.expected_sha }}
+      run: |
+        set -euo pipefail
+        [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+        git fetch origin main --tags
+        [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+        [[ "$(git rev-parse origin/main)" == "$EXPECTED_SHA" ]] || { echo "::error::main has changed"; exit 1; }
+        python scripts/release_metadata.py --tag "$TAG"
+        GREEN=$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs" -f head_sha="$EXPECTED_SHA" -f event=push -f status=success --jq '.workflow_runs | map(select(.head_branch == "main" and .conclusion == "success")) | length')
+        [[ "$GREEN" -gt 0 ]] || { echo "::error::No successful push CI for the exact main commit"; exit 1; }
+        if git show-ref --verify --quiet "refs/tags/$TAG"; then
+          [[ "$(git rev-parse "refs/tags/$TAG^{commit}")" == "$EXPECTED_SHA" ]] || { echo "::error::Existing tag cannot be moved"; exit 1; }
+        else
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG" "$EXPECTED_SHA"
+          git push origin "refs/tags/$TAG"
+        fi
+        gh workflow run build_and_release.yaml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f publish_tag="$TAG"

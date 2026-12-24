@@ -6,13 +6,29 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      package_release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   test_and_lint:
-    name: Test and Lint
-    runs-on: ubuntu-latest
+    name: Test and Lint (Python ${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: '3.10'
+            os: ubuntu-24.04
+          - python-version: '3.12'
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Install system dependencies
       run: |
@@ -33,24 +49,30 @@ jobs:
           libxcb-shape0 \
           libxcb-xfixes0
 
-    - uses: actions/setup-python@v4
+    - uses: actions/setup-python@v6
       with:
-        python-version: '3.12.3'
+        python-version: ${{ matrix.python-version }}
 
     - name: Install Python dependencies
       run: |
         python -m venv .venv
         .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install -e ".[dev]"
+        # Install a built package, rather than an editable checkout, to
+        # exercise the same packaging path as pip install modbus-sniffer.
+        .venv/bin/pip install ".[dev]"
+
+    - name: Smoke test installed CLI and GUI
+      timeout-minutes: 2
+      run: xvfb-run -a .venv/bin/python -I tests/smoke_installed_package.py
+      env:
+        QT_QPA_PLATFORM: offscreen
 
     - name: Lint with flake8
       run: |
         .venv/bin/flake8 src/modbus_sniffer
 
     - name: Run tests with Xvfb
-      uses: GabrielBB/xvfb-action@v1
-      with:
-        run: .venv/bin/pytest --cov=src/modbus_sniffer tests/
+      run: xvfb-run -a .venv/bin/pytest --cov=src/modbus_sniffer tests/
       env:
         QT_QPA_PLATFORM: offscreen
 
@@ -59,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: test_and_lint
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
     - name: Install system dependencies
       run: |
@@ -80,9 +102,9 @@ jobs:
           libxcb-shape0 \
           libxcb-xfixes0
 
-    - uses: actions/setup-python@v4
+    - uses: actions/setup-python@v6
       with:
-        python-version: '3.12.3'
+        python-version: '3.12'
 
     - name: Install Python dependencies
       run: |
@@ -111,16 +133,29 @@ jobs:
           file dist/ModbusSniffer
         fi
 
+    - name: Package Linux binary
+      if: inputs.package_release == true
+      run: |
+        mkdir -p release
+        tar -czf release/ModbusSniffer-linux.tar.gz -C dist ModbusSniffer
+
+    - uses: actions/upload-artifact@v7
+      if: inputs.package_release == true
+      with:
+        name: ubuntu-build
+        path: release/ModbusSniffer-linux.tar.gz
+        if-no-files-found: error
+
   build_windows:
     name: Build Windows Binary
     runs-on: windows-latest
     needs: test_and_lint
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
-    - uses: actions/setup-python@v4
+    - uses: actions/setup-python@v6
       with:
-        python-version: '3.12.3'
+        python-version: '3.12'
 
     - name: Install Python dependencies
       run: |
@@ -149,3 +184,37 @@ jobs:
           Write-Output "Binary file exists:"
           Get-ChildItem -Path dist\ModbusSniffer.exe
         }
+    - name: Package Windows binary
+      if: inputs.package_release == true
+      run: |
+        New-Item -ItemType Directory -Force -Path "release", "dist\images" | Out-Null
+        Copy-Item -Path "images\icon.ico" -Destination "dist\images\icon.ico"
+        Compress-Archive -Path dist\* -DestinationPath release\ModbusSniffer-windows.zip
+
+    - uses: actions/upload-artifact@v7
+      if: inputs.package_release == true
+      with:
+        name: windows-build
+        path: release/ModbusSniffer-windows.zip
+        if-no-files-found: error
+
+  documentation:
+    name: Validate bilingual documentation
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Install documentation dependencies
+      run: python -m pip install -r requirements-docs.txt
+    - name: Build and verify production documentation (no deployment)
+      run: python scripts/build_docs.py
+
+    - uses: actions/upload-pages-artifact@v5
+      if: inputs.package_release == true
+      with:
+        path: site
+
+    - name: Validate root-hosted preview (no deployment)
+      run: python scripts/build_docs.py --site-url http://localhost:8000/

@@ -31,6 +31,7 @@ class ModbusParser:
             if handler:
                 result = handler(buffer, frameStartIndex, unitIdentifier, functionCode)
                 if result:
+                    self._update_pending_request(result)
                     if self.on_parsed:
                         self.on_parsed(result)
                     buffer = buffer[self.bufferIndex :]
@@ -41,40 +42,110 @@ class ModbusParser:
             buffer = buffer[frameStartIndex + 1 :]
             self.bufferIndex = 0
 
+        # The parser now persists across serial reads, so do not accumulate
+        # discarded bytes indefinitely during a noisy capture.
+        if self.trashdata:
+            if self.trashdataf:
+                self._log_data(self.trashdataf + "]")
+            self.trashdata = False
+            self.trashdataf = ""
         return buffer
 
     def _get_handler(self, fc):
         def wrapper(request_handler, response_handler):
             def dynamic_handler(buffer, start, sid, fc):
-                key = (sid, fc)
-                if key not in self.pendingRequests:
-                    self.pendingRequests[key] = ("request", datetime.now().isoformat())
-                    return request_handler(buffer, start, sid, fc)
+                request_length, response_length = self._candidate_lengths(buffer, start, fc)
+                valid_request = self._valid_frame_length(buffer, start, request_length)
+                valid_response = self._valid_frame_length(buffer, start, response_length)
+                if not valid_request and not valid_response:
+                    return None
+
+                if valid_request and valid_response:
+                    pending = self.pendingRequests.get((sid, fc))
+                    if request_length != response_length and len(buffer) - start in (request_length, response_length):
+                        # Prefer the exact boundary when the serial timeout separated frames.
+                        is_response = len(buffer) - start == response_length
+                    else:
+                        # FC05/06 have identical request and response layouts. For
+                        # other ambiguous CRC matches, prefer a matching pending request.
+                        is_response = self._matches_response(buffer, start, fc, pending)
                 else:
-                    self.pendingRequests.pop(key, None)
-                    return response_handler(buffer, start, sid, fc)
+                    is_response = valid_response
+
+                handler = response_handler if is_response else request_handler
+                return handler(buffer, start, sid, fc)
 
             return dynamic_handler
 
         return {
             1: wrapper(self._handle_read_bits, self._handle_read_bits_response),
             2: wrapper(self._handle_read_bits, self._handle_read_bits_response),
-            3: wrapper(
-                self._handle_read_registers, self._handle_read_registers_response
-            ),
-            4: wrapper(
-                self._handle_read_registers, self._handle_read_registers_response
-            ),
+            3: wrapper(self._handle_read_registers, self._handle_read_registers_response),
+            4: wrapper(self._handle_read_registers, self._handle_read_registers_response),
             5: wrapper(self._handle_write_single, self._handle_write_single_response),
             6: wrapper(self._handle_write_single, self._handle_write_single_response),
-            15: wrapper(
-                self._handle_write_multiple, self._handle_write_multiple_response
-            ),
-            16: wrapper(
-                self._handle_write_multiple, self._handle_write_multiple_response
-            ),
+            15: wrapper(self._handle_write_multiple, self._handle_write_multiple_response),
+            16: wrapper(self._handle_write_multiple, self._handle_write_multiple_response),
             23: wrapper(self._handle_read_write, self._handle_read_write_response),
         }.get(fc, self._handle_exception if fc >= 0x80 else None)
+
+    @staticmethod
+    def _candidate_lengths(buffer, start, fc):
+        """Return RTU ADU lengths for request and response, including CRC."""
+        remaining = len(buffer) - start
+        if fc in (5, 6):
+            return 8, 8
+        if fc in (15, 16):
+            return (9 + buffer[start + 6] if remaining >= 7 else None), 8
+        request = 8
+        if fc == 23:
+            request = 13 + buffer[start + 10] if remaining >= 11 else None
+        response = None
+        if remaining >= 3:
+            count = buffer[start + 2]
+            # Register responses contain complete 16-bit words.
+            if count > 0 and (fc in (1, 2) or count % 2 == 0):
+                response = 5 + count
+        return request, response
+
+    def _valid_frame_length(self, buffer, start, length):
+        return (
+            length is not None
+            and 5 <= length <= 256
+            and len(buffer) >= start + length
+            and self._validate_crc(buffer[start : start + length], length - 2)
+        )
+
+    @staticmethod
+    def _matches_response(buffer, start, fc, pending):
+        if pending is None:
+            return False
+        if fc in (5, 6):
+            # An identical retry is indistinguishable from an echo on a passive
+            # two-wire capture; a different write is definitely a new request.
+            return (
+                int.from_bytes(buffer[start + 2 : start + 4], "big") == pending["data_address"]
+                and list(buffer[start + 4 : start + 6]) == pending["data"]
+            )
+        if fc in (15, 16):
+            return (
+                int.from_bytes(buffer[start + 2 : start + 4], "big") == pending["data_address"]
+                and int.from_bytes(buffer[start + 4 : start + 6], "big") == pending["data_qty"]
+            )
+        quantity = pending["read_quantity"] if fc == 23 else pending["data_qty"]
+        expected = (quantity + 7) // 8 if fc in (1, 2) else 2 * quantity
+        return buffer[start + 2] == expected
+
+    def _update_pending_request(self, frame):
+        sid, fc = frame["slave_id"], frame["function"]
+        if frame["message_type"] == "request":
+            # Modbus RTU has one outstanding transaction; another request
+            # supersedes the previous one, even if its response was not seen.
+            self.pendingRequests.clear()
+            if sid != 0:  # broadcasts do not receive a response
+                self.pendingRequests[(sid, fc)] = frame
+        else:
+            self.pendingRequests.pop((sid, fc & 0x7F), None)
 
     def _is_response_frame(self, buffer, fc, start_index):
         try:
@@ -194,18 +265,8 @@ class ModbusParser:
         if not crc_valid:
             return None
         self._log_raw(buffer, start, self.bufferIndex)
-        self.pendingRequests[(sid, fc)] = (
-            read_address,
-            read_qty,
-            datetime.now().isoformat(),
-        )
         fname = "Read Holding Registers" if fc == 3 else "Read Input Registers"
-        self._log_data(
-            f"Master\t-> ID: {sid}, FC: 0x{fc:02x}, Read address: {read_address}, Read Quantity: {read_qty}"
-        )
-        self._log_csv(
-            datetime.now().isoformat(), sid, "READ", read_address, read_qty, []
-        )
+        self._log_data(f"Master\t-> ID: {sid}, FC: 0x{fc:02x}, Read address: {read_address}, Read Quantity: {read_qty}")
         return self._common_frame(
             # MODBUS Application Protocol Specification V1.1b value set
             slave_id=sid,
@@ -327,7 +388,8 @@ class ModbusParser:
             read_quantity=read_qty,
             write_address=write_address,
             write_quantity=write_qty,
-            byte_count=2 * write_qty,
+            byte_cnt=byte_count,
+            byte_count=byte_count,  # Retain the legacy FC23 field for API consumers.
             data=values,
             # Additional parser data for table view gnerator
             direction="master",
@@ -373,10 +435,12 @@ class ModbusParser:
         self._log_raw(buffer, start, self.bufferIndex)
         values = list(data)
         fname = "Read Coils" if fc == 1 else "Read Discrete Inputs"
-        self._log_data(
-            f"Slave\t-> ID: {sid}, FC: 0x{fc:02x}, Read byte count: {byte_count}, Data: {values}"
-        )
-        self._log_csv(datetime.now().isoformat(), sid, "READ", "", len(values), values)
+        self._log_data(f"Slave\t-> ID: {sid}, FC: 0x{fc:02x}, Read byte count: {byte_count}, Data: {values}")
+        pending = self.pendingRequests.get((sid, fc))
+        if pending and byte_count == (pending["data_qty"] + 7) // 8:
+            quantity = pending["data_qty"]
+            bits = [(data[i // 8] >> (i % 8)) & 1 for i in range(quantity)]
+            self._log_csv(datetime.now().isoformat(), sid, "READ", pending["data_address"], quantity, bits)
         return self._common_frame(
             # MODBUS Application Protocol Specification V1.1b value set
             slave_id=sid,
@@ -404,26 +468,24 @@ class ModbusParser:
         self._log_raw(buffer, start, self.bufferIndex)
         values = self._parse_data_words(data)
         fname = "Read Holding Registers" if fc == 3 else "Read Input Registers"
-        self._log_data(
-            f"Slave\t-> ID: {sid}, FC: 0x{fc:02x}, Byte count: {byte_count}, Data: {values}"
-        )
-        request_info = self.pendingRequests.pop((sid, fc), None)
-        if request_info:
-            addr, qty, _ = request_info
-            self._log_csv(
-                datetime.now().isoformat(), sid, "READ", addr, len(values), values
-            )
+        self._log_data(f"Slave\t-> ID: {sid}, FC: 0x{fc:02x}, Byte count: {byte_count}, Data: {values}")
+        request_info = self.pendingRequests.get((sid, fc))
+        address = ""
+        if request_info and request_info["data_qty"] == len(values):
+            address = request_info["data_address"]
+            self._log_csv(datetime.now().isoformat(), sid, "READ", address, len(values), values)
         return self._common_frame(
             # MODBUS Application Protocol Specification V1.1b value set
             slave_id=sid,
             function=fc,
+            data_address=address,
+            data_qty=len(values),
             byte_cnt=byte_count,
             data=values,
             # Additional parser data for table view gnerator
             direction="slave",
             message_type="response",
             function_name=fname,
-            # data_qty=byte_count//2,
         )
 
     def _handle_write_single_response(self, buffer, start, sid, fc):
@@ -504,14 +566,20 @@ class ModbusParser:
         self.bufferIndex += 2
         self._log_raw(buffer, start, self.bufferIndex)
         values = self._parse_data_words(data)
-        self._log_data(
-            f"Slave\t-> ID: {sid}, FC: 0x{fc:02x}, Read byte count: {byte_count}, Data: {values}"
-        )
-        self._log_csv(datetime.now().isoformat(), sid, "READ", "", len(values), values)
+        self._log_data(f"Slave\t-> ID: {sid}, FC: 0x{fc:02x}, Read byte count: {byte_count}, Data: {values}")
+        pending = self.pendingRequests.get((sid, fc))
+        address = ""
+        if pending and pending["read_quantity"] == len(values):
+            address = pending["read_address"]
+            self._log_csv(datetime.now().isoformat(), sid, "READ", address, len(values), values)
         return self._common_frame(
             # MODBUS Application Protocol Specification V1.1b value set
             slave_id=sid,
             function=fc,
+            data_address=address,
+            data_qty=len(values),
+            read_address=address,
+            read_quantity=len(values),
             byte_cnt=byte_count,
             data=values,
             # Additional parser data for table view gnerator

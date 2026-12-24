@@ -1,65 +1,115 @@
-# API Reference
+# Python API
 
-This section provides an overview of the main classes and functions in ModbusSniffer.
+These examples use the actual package modules and run after
+`python -m pip install .` or installation from PyPI. Interfaces in the
+development branch may differ from earlier releases.
 
-## Core Classes
+## ModbusParser
 
-### ModbusParser
+`ModbusParser(main_logger, csv_logger, raw_log=False, trashdata=False,
+on_parsed=None)` maintains transaction state. `decodeModbus(data)` processes
+bytes and returns any remaining bytes. Supply a logger and optional CSV logger;
+`on_parsed` receives decoded dictionaries. Use the same parser across reads.
 
-Parses raw Modbus RTU data into structured frames.
+The following example uses two synthetic, CRC-valid frames and no hardware:
 
-**Methods:**
-- `parse_frame(data: bytes) -> dict`: Decodes a single frame.
-- `validate_crc(data: bytes) -> bool`: Checks CRC validity.
-
-**Example:**
 ```python
+import logging
 from modbus_sniffer.modbus_parser_new import ModbusParser
 
-parser = ModbusParser()
-frame = parser.parse_frame(b'\x01\x03\x00\x00\x00\x01\x84\x0A')
-print(frame)  # {'address': 1, 'function': 3, 'data': ...}
+frames = []
+parser = ModbusParser(logging.getLogger("example"), None, on_parsed=frames.append)
+
+def rtu(payload):
+    return payload + parser.calcCRC16(payload, len(payload)).to_bytes(2, "big")
+
+request = rtu(bytes.fromhex("01 03 00 18 00 01"))
+response = rtu(bytes.fromhex("01 03 02 00 2A"))
+
+parser.decodeModbus(request)
+parser.decodeModbus(response)
+assert len(frames) == 2
+assert frames[1]["data_address"] == 24
+assert frames[1]["data"] == [42]
+print(frames[1])
 ```
 
-### SerialSnooper
+`calcCRC16(data, size)` is the parser's CRC helper (its integer maps to the
+wire-order two bytes as shown). It is not a standalone standard numeric
+CRC API. The parser validates frames internally.
 
-Handles serial port communication.
+### Parsed dictionary
 
-**Methods:**
-- `open_port(port: str, baud: int) -> None`: Opens serial port.
-- `read_data() -> bytes`: Reads incoming data.
+Common fields: `timestamp`, `slave_id`, `function`, `function_name`,
+`message_type`, `direction`, `data_address`, `data_qty`, `byte_cnt`,
+`data` and `exception_code`. Fields not applicable to a particular function
+can be empty. FC23 uses `read_address`, `read_quantity`, `write_address`,
+`write_quantity`. FC23 requests expose the data byte count as `byte_cnt` (legacy alias `byte_count`). A matched FC23 response exposes the read address and returned register count; the address is empty when unmatched.
+The actual data representation is function-dependent (bits, bytes or words).
 
-**Example:**
+## SerialSnooper
+
+The constructor opens the port. `read_raw(n=1)` reads bytes;
+`process_data(data)` feeds the capture (empty data triggers timeout handling);
+`close()` releases the port and CSV logger. Use it as a context manager.
+The callback `data_handler` receives decoded frames.
+
 ```python
+import serial
+from modbus_sniffer.main_logger import configure_logging
 from modbus_sniffer.serial_snooper import SerialSnooper
+from modbus_sniffer.sniffer_utils import calcTimeout
 
-snooper = SerialSnooper()
-snooper.open_port('/dev/ttyUSB0', 9600)
-data = snooper.read_data()
+logger = configure_logging(log_to_file=False)
+with SerialSnooper(
+    main_logger=logger, port="/dev/ttyUSB0", baud=9600,
+    parity=serial.PARITY_EVEN, timeout=calcTimeout(9600, serial.PARITY_EVEN),
+    data_handler=print,
+) as sniffer:
+    try:
+        while True:
+            sniffer.process_data(sniffer.read_raw())
+    except KeyboardInterrupt:
+        pass
 ```
 
-### MainLogger
+This example requires a real serial port; replace it with a listen-only port
+matching your bus. The API's `timeout` is in seconds; GUI and CLI accept
+milliseconds.
 
-Coordinates logging and GUI updates.
+## Configuration and logging
 
-**Methods:**
-- `start_sniffing() -> None`: Begins capture.
-- `stop_sniffing() -> None`: Ends capture.
+`normalize_sniffer_config(port, baudrate, parity_str, timeout_input, ...)`
+normalizes GUI/CLI input. `timeout_input` is milliseconds or None for Auto;
+the returned `timeout` is seconds.
 
-## Utilities
-
-### SnifferUtils
-
-Helper functions for data processing.
-
-**Functions:**
-- `format_hex(data: bytes) -> str`: Formats bytes as hex string.
-- `calculate_crc(data: bytes) -> int`: Computes Modbus CRC.
-
-**Example:**
 ```python
-from modbus_sniffer.sniffer_utils import format_hex
+from modbus_sniffer.sniffer_utils import normalize_sniffer_config
 
-hex_str = format_hex(b'\x01\x02\x03')
-print(hex_str)  # '01 02 03'
+config = normalize_sniffer_config("/dev/ttyUSB0", "4800", "even", None)
+assert abs(config["timeout"] - 0.008020833333333333) < 1e-12
+print(config)
 ```
+
+`configure_logging(log_to_file=True, daily_file=False, gui_callback=None,
+output_dir="logs")` configures the shared Python logger.
+`CSVLogger(enable_csv=False, daily_file=False, output_dir=".",
+base_filename="modbus_data")` writes decoded records via
+`log_data(timestamp, slave_id, operation, start_register, quantity, register_values)`.
+Close it with `close()`.
+
+```python
+from datetime import datetime
+from tempfile import TemporaryDirectory
+from modbus_sniffer.csv_logger import CSVLogger
+
+with TemporaryDirectory() as output:
+    csv_logger = CSVLogger(enable_csv=True, output_dir=output)
+    try:
+        csv_logger.log_data(datetime.now().isoformat(), 1, "READ", 24, 1, [42])
+    finally:
+        csv_logger.close()
+```
+
+For file formats and capture limitations see [CLI](cli.md) and
+[architecture](architecture.md).
