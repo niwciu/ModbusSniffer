@@ -1,5 +1,21 @@
 # Changelog
 
+# v1.1.1 – What’s Changed 🚀
+
+## 🐛 Bug Fixes
+- 🐧 Fixed Linux portable GUI startup on Arch Linux/X11 by using the host XKB, X11/XCB and Wayland libraries, and restored binary compatibility with Ubuntu 24.04 and Debian 13 ([#24](https://github.com/niwciu/ModbusSniffer/issues/24)).
+- 📁 Fixed inconsistent text and CSV log destinations: both now use the executable directory for portable binaries or the working directory for Python installations. Explicit absolute API paths remain supported.
+- 🛡️ Report log-file creation errors without crashing the GUI or CLI.
+
+## 📚 Documentation Updates
+- 📝 Updated English and Polish documentation for Linux binary compatibility, native dependencies, building and log destinations.
+
+## 🧪 Testing & CI/CD Improvements
+- 📦 Pinned the Linux build baseline to Ubuntu 24.04 LTS (glibc 2.39), centralized validated binary dependency constraints and added an ELF compatibility audit.
+- ✅ Added native startup and log-location regression tests of the exact portable build on Ubuntu 24.04, Debian 13, Arch Linux and Windows.
+
+**Full Changelog**: https://github.com/niwciu/ModbusSniffer/compare/v1.1.0...v1.1.1
+
 # v1.1.0 – What’s Changed 🚀
 
 ## 🚀 Feature Enhancements
