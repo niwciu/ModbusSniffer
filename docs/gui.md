@@ -41,7 +41,9 @@ OS scheduling and buffering can affect frame boundaries.
 | Daily File Rotation | Rotate enabled text logs at midnight. |
 | CSV Log | Export decoded register data; enables daily rotation. |
 
-See [file locations and format](cli.md#output-and-file-locations).
+See [file locations and format](cli.md#output-and-file-locations). Both text and CSV
+logs use the same base: next to the portable executable, or the working
+directory for a Python installation.
 Unlike CLI raw options, GUI raw options do not automatically enable text-file
 logging. The raw-only mode bypasses decoding, so the parsed table and decoded
 CSV records are not populated by received raw bytes.

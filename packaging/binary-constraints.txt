@@ -1,0 +1,7 @@
+# Validated release build toolchain. Update together via a PR and rerun
+# native binary smoke tests before changing the supported Linux baseline.
+PyQt6==6.12.2
+PyQt6-Qt6==6.12.1
+PyQt6-sip==13.13.2
+PyInstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11

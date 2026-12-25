@@ -35,13 +35,14 @@ nie dekoduje danych rejestrów.
 ## Wyjście i lokalizacja plików
 
 Konsola pokazuje znaczniki czasu, zapytania/odpowiedzi i ostrzeżenia.
-Log tekstowy trafia do `logs/log_YYYY-MM-DD_HH-MM-SS.log` względem katalogu
-pakietu aplikacji (instalacja Python) lub pliku wykonywalnego (binarium).
-W venv jest to katalog zainstalowanego pakietu, nie katalog roboczy.
-Rotacja dzienna zachowuje siedem kopii logu.
+GUI i CLI używają wspólnego katalogu bazowego dla plików tekstowych i CSV:
 
-CSV trafia do `csv_logs/log_YYYY-MM-DD_HH-MM-SS.csv` względem katalogu
-roboczego; zawiera czas, ID slave, operację oraz dynamiczne kolumny
+- **Gotowy plik wykonywalny:** obok właściwej binarki, niezależnie od katalogu roboczego.
+- **Instalacja Python/PyPI lub kod źródłowy:** bieżący katalog roboczy, nie katalog zainstalowanego pakietu.
+
+Log tekstowy trafia do `logs/log_YYYY-MM-DD_HH-MM-SS.log`. Rotacja dzienna
+zachowuje siedem kopii. CSV trafia do `csv_logs/log_YYYY-MM-DD_HH-MM-SS.csv`
+w tym samym katalogu bazowym; zawiera czas, ID slave, operację oraz dynamiczne kolumny
 `Reg_<slave>_<address>`. Puste komórki oznaczają brak zapisanej wartości
 dla tej operacji. Wartości rejestrów są surowymi liczbami bez znaku;
 skalowanie, znak i kolejność słów interpretuj zgodnie z mapą urządzenia.

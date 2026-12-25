@@ -92,7 +92,9 @@ print(config)
 ```
 
 `configure_logging(log_to_file=True, daily_file=False, gui_callback=None,
-output_dir="logs")` konfiguruje wspólny logger Pythona.
+output_dir="logs")` konfiguruje wspólny logger Pythona. Ścieżki względne
+liczone są od binarki przenośnej lub katalogu roboczego dla Pythona;
+bezwzględne ścieżki przekazane przez API pozostają bez zmian.
 `CSVLogger(enable_csv=False, daily_file=False, output_dir=".",
 base_filename="modbus_data")` zapisuje zdekodowane rekordy przez
 `log_data(timestamp, slave_id, operation, start_register, quantity, register_values)`.
