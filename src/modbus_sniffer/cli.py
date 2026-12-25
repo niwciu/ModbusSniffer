@@ -12,6 +12,8 @@ import sys
 import serial
 from modbus_sniffer.sniffer_utils import DEFAULT_BAUDRATE, normalize_sniffer_config, validate_baudrate, validate_timeout_ms
 from modbus_sniffer.serial_snooper import SerialSnooper
+from modbus_sniffer.dual_rx import DualSerialSnooper
+from modbus_sniffer.sniffer_utils import validate_capture_ports
 from modbus_sniffer.main_logger import configure_logging
 
 
@@ -42,7 +44,14 @@ def parse_args(argv=None):
         "-p",
         "--port",
         required=True,
-        help="Select the serial port (e.g. COM3, /dev/ttyUSB0).",
+        help="Select the serial port; master TX tap in RS232 mode (e.g. COM3, /dev/ttyUSB0).",
+    )
+    parser.add_argument(
+        "--mode", choices=["rs485", "rs232"], default="rs485",
+        help="Capture mode: single-port RS485 (default) or dual-port RS232 RX.",
+    )
+    parser.add_argument(
+        "--slave-port", help="Second serial port, tapping slave TX; required in RS232 mode.",
     )
     parser.add_argument(
         "-b",
@@ -101,7 +110,12 @@ def parse_args(argv=None):
         help="Log decoded register data to a CSV file (implies daily rotation).",
     )
 
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    try:
+        validate_capture_ports(args.mode, args.port, args.slave_port)
+    except ValueError as exc:
+        parser.error(str(exc))
+    return args
 
 
 def main():
@@ -132,8 +146,11 @@ def main():
         print(f"Cannot create log file: {exc}", file=sys.stderr)
         sys.exit(1)
 
+    dual = args.mode == "rs232"
+    port_options = {"slave_port": args.slave_port} if dual else {}
+    snooper_class = DualSerialSnooper if dual else SerialSnooper
     try:
-        with SerialSnooper(
+        with snooper_class(
             main_logger=log,
             port=sniffer_config["port"],
             baud=sniffer_config["baudrate"],
@@ -143,10 +160,14 @@ def main():
             raw_only=sniffer_config["raw_only"],
             csv_log=sniffer_config["csv_log"],
             daily_file=sniffer_config["daily_file"],
+            **port_options,
         ) as sniffer:
             while True:
-                data = sniffer.read_raw()
-                sniffer.process_data(data)
+                if dual:
+                    sniffer.capture_once()
+                else:
+                    data = sniffer.read_raw()
+                    sniffer.process_data(data)
 
     except KeyboardInterrupt:
         signal_handler(signal.SIGINT, None)

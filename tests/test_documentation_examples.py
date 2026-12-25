@@ -25,7 +25,7 @@ def test_api_examples(filename):
 def test_cli_examples(filename):
     examples = [line for line in (DOCS / filename).read_text(encoding="utf-8").splitlines()
                 if line.startswith("modbus-sniffer ")]
-    assert len(examples) == 4
+    assert len(examples) == 5
     for example in examples:
         args = parse_args(shlex.split(example)[1:])
         assert args.port

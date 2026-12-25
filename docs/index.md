@@ -21,6 +21,7 @@ field devices without sending requests.
 ## Capabilities
 
 - Decode Modbus RTU requests, responses and exceptions for common function codes.
+- Capture from one RS485 RX port or two RX ports on one RS232 link.
 - See chronological messages in **Logs** and grouped frames in **Parsed Data**.
 - Configure serial parameters, including custom baud rates and inter-frame timeout.
 - Save text logs, optional raw hexadecimal data and decoded register CSV data.

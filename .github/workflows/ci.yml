@@ -224,8 +224,8 @@ jobs:
         if (!(Select-String -Path "smoke-windows\csv_logs\*.csv" -Pattern "smoke,1,READ,42" -Quiet)) { throw "CSV logging failed" }
         if ((Test-Path "smoke-working-directory\logs") -or (Test-Path "smoke-working-directory\csv_logs")) { throw "Logs written to wrong directory" }
 
+    # Keep tested Windows archives available for PR feedback just like Linux.
     - uses: actions/upload-artifact@v7
-      if: inputs.package_release == true
       with:
         name: windows-build
         path: release/ModbusSniffer-windows.zip

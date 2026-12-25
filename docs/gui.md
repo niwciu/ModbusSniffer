@@ -10,7 +10,9 @@ Start `modbus-sniffer-gui` or the downloaded GUI executable.
 
 | Control | Description |
 | --- | --- |
-| Port | Select a listed port or type its name; opening the list refreshes ports. |
+| Mode | RS485 (single RX, default) or RS232 (dual RX). |
+| Port / Master RX | Select or type the port; master TX tap in RS232 mode. |
+| Slave RX | Second, distinct port visible only in RS232 mode (slave TX tap). |
 | Baudrate | Default 9600. Choose a preset or type a custom positive integer. |
 | Parity | none (GUI default), even, odd. Match the monitored bus. |
 | Serial Timeout | Blank = Auto; otherwise enter a positive finite number in milliseconds, including fractional values. |
@@ -30,6 +32,13 @@ at rates up to and including 19200 baud:
 At 4800 baud, Auto is approximately 7.29 ms for 8N1 or 8.02 ms for 8E1/8O1.
 The read/inter-frame timeout is **not** a slave response deadline. USB latency,
 OS scheduling and buffering can affect frame boundaries.
+
+For RS232, connect two passive receive-only adapters to the master TX and
+slave TX lines of the same RTU link. Do not short the transmit lines together.
+Both ports use identical baud, parity and timing settings. The decoded
+frames share one Logs and Parsed Data view and one set of files. FC05/FC06
+requests and echoes are distinguished by direction. Unmatched responses are
+logged as Unmatched RX and do not produce unverified CSV register values.
 
 ## Logging controls
 

@@ -1,7 +1,7 @@
 # ModbusSniffer
 
 A lightweight, open-source Modbus RTU traffic analyzer for Linux and Windows.
-Monitor existing RS-485 serial communication, decode requests and responses, and
+Monitor existing Modbus RTU serial communication, decode requests and responses, and
 inspect live logs or aggregate parsed frames using the PyQt6 GUI or CLI.
 
 [![GitHub release](https://img.shields.io/github/v/release/niwciu/ModbusSniffer)](https://github.com/niwciu/ModbusSniffer/releases)
@@ -17,6 +17,7 @@ inspect live logs or aggregate parsed frames using the PyQt6 GUI or CLI.
 ## Features
 
 - Passive serial capture and CRC-validated Modbus RTU decoding.
+- Development branch: optional RS232 dual RX capture of one link with separate master and slave transmit lines. Released v1.1.1 retains single-port capture.
 - GUI log view with transaction colors and a parsed-data table with occurrence counts.
 - CLI with configurable port, baud rate, parity and inter-frame timeout.
 - Decoded logs, optional raw hexadecimal logging and register CSV export.
