@@ -1,8 +1,8 @@
 import os
-import sys
 import logging
 from logging.handlers import TimedRotatingFileHandler
 from datetime import datetime
+from modbus_sniffer.log_paths import resolve_log_directory
 
 
 # --------------------------------------------------------------------------- #
@@ -45,8 +45,9 @@ def configure_logging(
     log = logging.getLogger("global_logger")
     log.setLevel(logging.INFO)
 
-    if log.hasHandlers():
-        log.handlers.clear()
+    for handler in list(log.handlers):
+        log.removeHandler(handler)
+        handler.close()
 
     formatter = MyFormatter()
 
@@ -63,14 +64,7 @@ def configure_logging(
 
     # Log to file
     if log_to_file:
-        # Determine base directory of the actual app location (not symlink)
-        if getattr(sys, "frozen", False):
-            base_dir = os.path.dirname(sys.executable)
-        else:
-            base_dir = os.path.dirname(os.path.abspath(__file__))
-
-        # Combine with output_dir
-        logs_dir = os.path.join(base_dir, output_dir)
+        logs_dir = resolve_log_directory(output_dir)
         os.makedirs(logs_dir, exist_ok=True)
 
         # Log file name

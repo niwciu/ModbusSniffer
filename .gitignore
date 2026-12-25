@@ -10,3 +10,4 @@ release/
 logs/
 .coverage
 site/
+csv_logs/

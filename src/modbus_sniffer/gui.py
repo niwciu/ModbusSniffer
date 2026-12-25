@@ -1,4 +1,4 @@
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QLocale
+from PyQt6.QtCore import Qt, QThread, pyqtSignal, QLocale, QTimer
 from PyQt6.QtWidgets import (
     QApplication,
     QWidget,
@@ -24,6 +24,8 @@ import platform
 from modbus_sniffer.serial_snooper import SerialSnooper
 from modbus_sniffer.sniffer_utils import BAUDRATE_PRESETS, DEFAULT_BAUDRATE, MAX_BAUDRATE, normalize_sniffer_config
 from modbus_sniffer.main_logger import configure_logging
+from modbus_sniffer.csv_logger import CSVLogger
+from modbus_sniffer.log_paths import resolve_log_directory
 
 
 class AutoResizeTable(QTableWidget):
@@ -410,7 +412,11 @@ class GUIApp(QWidget):
             f"{config['port']}, {config['baudrate']}, {parity_str}, Timeout: {config['timeout'] * 1000:g} ms</span>"
         )
 
-        self.sniffer_thread = SnifferWorker(**config)
+        try:
+            self.sniffer_thread = SnifferWorker(**config)
+        except OSError as exc:
+            self.log_window.append(f"[ERROR] Cannot create log file: {exc}")
+            return
         self.sniffer_thread.log_signal.connect(self.update_log_window)
         self.sniffer_thread.parsed_data_signal.connect(self.update_parsed_data)
         self.sniffer_thread.finished.connect(self.sniffer_finished)
@@ -629,10 +635,54 @@ class GUIApp(QWidget):
         self.table.resizeColumnsToContents()
 
 
+def _smoke_test_log_files():
+    """Exercise the real log writers without a physical serial port."""
+    log = configure_logging(log_to_file=True)
+    try:
+        log.info("Log path smoke test")
+        csv_logger = CSVLogger(enable_csv=True, output_dir=resolve_log_directory("csv_logs"))
+        try:
+            csv_logger.log_data("smoke", 1, "READ", 100, 1, [42])
+        finally:
+            csv_logger.close()
+    finally:
+        for handler in list(log.handlers):
+            log.removeHandler(handler)
+            handler.close()
+
+
 def main():
-    app = QApplication(sys.argv)
+    smoke_test = "--smoke-test" in sys.argv[1:]
+    smoke_logs = "--smoke-test-logs" in sys.argv[1:]
+    args = [arg for arg in sys.argv if arg not in ("--smoke-test", "--smoke-test-logs")]
+    app = QApplication(args)
     window = GUIApp()
     window.show()
+    if smoke_test:
+        # Exercise the actual native platform plugin and event loop, not a
+        # mocked QApplication. Exit only after the main window is exposed.
+        attempts = 0
+
+        def verify_window():
+            nonlocal attempts
+            attempts += 1
+            handle = window.windowHandle()
+            if window.isVisible() and handle is not None and handle.isExposed():
+                try:
+                    if smoke_logs:
+                        _smoke_test_log_files()
+                except OSError as exc:
+                    if sys.stderr is not None:
+                        print(f"Log path smoke test failed: {exc}", file=sys.stderr)
+                    app.exit(1)
+                    return
+                app.exit(0)
+            elif attempts >= 50:
+                app.exit(1)
+            else:
+                QTimer.singleShot(100, verify_window)
+
+        QTimer.singleShot(100, verify_window)
     sys.exit(app.exec())
 
 

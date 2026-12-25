@@ -1,6 +1,7 @@
 import serial
 from modbus_sniffer.modbus_parser_new import ModbusParser
 from modbus_sniffer.csv_logger import CSVLogger
+from modbus_sniffer.log_paths import resolve_log_directory
 
 
 class SerialSnooper:
@@ -31,7 +32,7 @@ class SerialSnooper:
             CSVLogger(
                 enable_csv=csv_log,
                 daily_file=daily_file,
-                output_dir="./csv_logs",
+                output_dir=resolve_log_directory("csv_logs"),
                 base_filename="log",
             )
             if csv_log

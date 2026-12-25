@@ -92,7 +92,9 @@ print(config)
 ```
 
 `configure_logging(log_to_file=True, daily_file=False, gui_callback=None,
-output_dir="logs")` configures the shared Python logger.
+output_dir="logs")` configures the shared Python logger. Relative output paths use
+the executable directory for a portable binary or the working directory for Python;
+absolute output paths supplied by API callers are preserved.
 `CSVLogger(enable_csv=False, daily_file=False, output_dir=".",
 base_filename="modbus_data")` writes decoded records via
 `log_data(timestamp, slave_id, operation, start_register, quantity, register_values)`.

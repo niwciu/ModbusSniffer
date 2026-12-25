@@ -35,13 +35,14 @@ nonzero exit code. Raw-only mode does not produce decoded register records.
 ## Output and file locations
 
 Console logs show timestamps, request/response messages and warnings.
-Text file logging uses `logs/log_YYYY-MM-DD_HH-MM-SS.log` relative to the
-application package directory (Python install) or executable directory (frozen
-binary). In a regular venv, this is inside the installed package, not the
-current directory. Daily rotation uses seven backups of that log.
+Both GUI and CLI use the same base directory for text and CSV capture files:
 
-CSV logging writes `csv_logs/log_YYYY-MM-DD_HH-MM-SS.csv` relative to the
-current working directory, with timestamp, slave ID, operation and dynamically
+- **Portable executable:** beside the actual executable (independent of the working directory).
+- **Python/PyPI/source installation:** the current working directory, never the installed package directory.
+
+Text logs use `logs/log_YYYY-MM-DD_HH-MM-SS.log`. Daily rotation keeps seven
+backups. CSV logs use `csv_logs/log_YYYY-MM-DD_HH-MM-SS.csv` in the same base,
+with timestamp, slave ID, operation and dynamically
 created `Reg_<slave>_<address>` columns. Empty cells mean no value recorded
 for that operation. Register values are unsigned decimal raw values; interpret
 scaling, signedness and multi-register byte/word order using the device's map.
