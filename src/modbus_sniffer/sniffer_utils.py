@@ -1,4 +1,6 @@
 import math
+import os
+import sys
 
 import serial
 
@@ -28,6 +30,28 @@ def validate_timeout_ms(value):
     if not math.isfinite(timeout) or timeout <= 0 or timeout / 1000 == 0:
         raise ValueError("Serial timeout must be a positive number in milliseconds.")
     return timeout
+
+
+def validate_capture_ports(mode, port, slave_port=None):
+    if mode not in ("rs485", "rs232"):
+        raise ValueError("Invalid capture mode.")
+    if not str(port or "").strip():
+        raise ValueError("Select the serial port.")
+    if mode == "rs485":
+        if slave_port:
+            raise ValueError("The slave RX port is only valid in RS232 dual RX mode.")
+        return
+    if not str(slave_port or "").strip():
+        raise ValueError("Select both master RX and slave RX ports.")
+
+    def identity(name):
+        name = str(name).strip()
+        if sys.platform == "win32":
+            return name.removeprefix("\\\\.\\").casefold()
+        return os.path.realpath(name)
+
+    if identity(port) == identity(slave_port):
+        raise ValueError("Master RX and slave RX must use distinct serial ports.")
 
 
 def normalize_sniffer_config(

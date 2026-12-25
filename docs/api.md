@@ -115,3 +115,6 @@ with TemporaryDirectory() as output:
 
 For file formats and capture limitations see [CLI](cli.md) and
 [architecture](architecture.md).
+
+
+For separate master/slave RX ports, use `modbus_sniffer.dual_rx.DualSerialSnooper` with `port` (master TX tap) and `slave_port` (slave TX tap), both with common serial settings. Use it as a context manager and call `capture_once()` in the capture loop; it polls both ports and invokes the same parsed-data callback. See [RS232 architecture](architecture.md).
