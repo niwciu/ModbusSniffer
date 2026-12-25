@@ -7,12 +7,12 @@ inspect live logs or aggregate parsed frames using the PyQt6 GUI or CLI.
 [![GitHub release](https://img.shields.io/github/v/release/niwciu/ModbusSniffer)](https://github.com/niwciu/ModbusSniffer/releases)
 [![PyPI](https://img.shields.io/pypi/v/modbus-sniffer)](https://pypi.org/project/modbus-sniffer/)
 [![CI](https://github.com/niwciu/ModbusSniffer/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/niwciu/ModbusSniffer/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/niwciu/ModbusSniffer/blob/v1.1.0/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/niwciu/ModbusSniffer/blob/v1.1.1/LICENSE)
 
 **Documentation:** [English](https://niwciu.github.io/ModbusSniffer/) |
 [Polski](https://niwciu.github.io/ModbusSniffer/pl/)
 
-![ModbusSniffer GUI showing decoded RTU transactions](https://raw.githubusercontent.com/niwciu/ModbusSniffer/v1.1.0/docs/img/gui-logs.png)
+![ModbusSniffer GUI showing decoded RTU transactions](https://raw.githubusercontent.com/niwciu/ModbusSniffer/v1.1.1/docs/img/gui-logs.png)
 
 ## Features
 
@@ -59,6 +59,6 @@ Read [CONTRIBUTING.md](https://github.com/niwciu/ModbusSniffer/blob/main/CONTRIB
 the release workflow. Report bugs or suggest features via
 [GitHub Issues](https://github.com/niwciu/ModbusSniffer/issues).
 
-MIT licensed; see [LICENSE](https://github.com/niwciu/ModbusSniffer/blob/v1.1.0/LICENSE). Based on
+MIT licensed; see [LICENSE](https://github.com/niwciu/ModbusSniffer/blob/v1.1.1/LICENSE). Based on
 [BADAndrea/ModbusSniffer](https://github.com/BADAndrea/ModbusSniffer), maintained
 by [niwciu](https://github.com/niwciu).
