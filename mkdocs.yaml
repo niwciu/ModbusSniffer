@@ -3,6 +3,10 @@ site_description: Passive Modbus RTU analyzer for Windows and Linux
 site_url: !ENV [MKDOCS_SITE_URL, "https://niwciu.github.io/ModbusSniffer/"]
 repo_url: https://github.com/niwciu/ModbusSniffer
 
+# Maintainer records are repository-only, not released user documentation.
+exclude_docs: |
+  project-management/
+
 nav:
   - Home: index.md
   - Installation: installation.md
