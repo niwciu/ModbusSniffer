@@ -115,3 +115,6 @@ with TemporaryDirectory() as output:
 
 Format plików oraz ograniczenia przechwytywania opisano w [CLI](cli.md)
 i [architekturze](architecture.md).
+
+
+Dla osobnych portów RX mastera i slave'a użyj `modbus_sniffer.dual_rx.DualSerialSnooper` z argumentami `port` (odczep TX mastera) oraz `slave_port` (odczep TX slave'a) i wspólnymi ustawieniami szeregowymi. Użyj menedżera kontekstu i wywołuj `capture_once()` w pętli; oba porty zasilają wspólny callback zdekodowanych danych. Zobacz [architekturę RS232](architecture.md).

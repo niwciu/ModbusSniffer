@@ -1,6 +1,6 @@
 # Capture and architecture
 
-The application opens a serial port for passive capture. It accumulates bytes
+In the default RS485 mode, the application opens a serial port for passive capture. It accumulates bytes
 until a serial read timeout, then passes data to a persistent RTU parser.
 The parser checks candidate request/response lengths and CRC, decodes supported
 frames and retains pending transaction state across reads. GUI table updates
@@ -34,6 +34,22 @@ transaction. Responses are associated with prior requests when possible; a
 broadcast to unit 0 has no expected slave reply. The format is RTU, not Modbus
 ASCII or TCP. Other standard or vendor-specific functions may appear as raw
 or ignored bytes.
+
+## RS232 Dual RX
+
+Two receive-only adapters tap separate master TX and slave TX lines of the
+same full-duplex RS232 link. Independent buffers validate frame length and CRC;
+a shared decoder knows direction and associates responses with the one
+outstanding request using unit ID, function, length or echo. Raw bytes from
+different ports are never concatenated. A bounded 50 ms reorder window
+helps handle cross-port USB/OS arrival inversions while preserving ordering
+on each port. A new request supersedes an unanswered request; broadcasts
+expect no reply. Unmatched responses remain visible but are not associated
+with guessed register addresses or logged as verified CSV values.
+
+Host arrival times are not precise wire timestamps. Delays beyond the window
+and missing frames can make association ambiguous, particularly successive
+reads with identical unit, function and response length.
 
 ## Limitations
 

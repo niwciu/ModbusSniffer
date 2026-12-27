@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added dedicated RS232 dual RX capture mode for one full-duplex Modbus RTU link, with independent frame validation, shared transaction decoding, and GUI/CLI port selection ([#28](https://github.com/niwciu/ModbusSniffer/issues/28)).
+
 # v1.1.1 – What’s Changed 🚀
 
 ## 🐛 Bug Fixes

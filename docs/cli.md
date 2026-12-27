@@ -5,7 +5,9 @@ Supply the serial port and match the actual bus settings. Stop with Ctrl+C.
 
 | Option | Meaning |
 | --- | --- |
-| `-p, --port PORT` | Required serial port, e.g. COM3 or /dev/ttyUSB0 |
+| `-p, --port PORT` | Required serial port (master TX tap in RS232 mode) |
+| `--mode rs485\|rs232` | Single RX RS485 (default) or dual RX RS232 |
+| `--slave-port PORT` | Second RX port tapping slave TX; required in RS232 mode |
 | `-b, --baudrate RATE` | Positive whole number, default 9600; adapter/driver dependent |
 | `-r, --parity` | none, even (CLI default), odd |
 | `-t, --timeout MS` | Positive finite read timeout in milliseconds; omit for Auto |
@@ -26,11 +28,16 @@ modbus-sniffer -p /dev/ttyUSB0 -b 4800 -r even
 modbus-sniffer -p /dev/ttyUSB0 -b 4800 -r even -t 8.02 --log-to-file --csv
 modbus-sniffer -p COM3 -b 14400 -r none --raw
 modbus-sniffer -p COM3 -b 9600 -r even --raw-only
+modbus-sniffer --mode rs232 -p /dev/ttyUSB0 --slave-port /dev/ttyUSB1 -b 9600 -r even --csv --log-to-file
 ```
 
 These examples require a suitable port; replace it with your actual device.
 An unsupported custom rate or serial-open failure produces an error and a
 nonzero exit code. Raw-only mode does not produce decoded register records.
+
+In RS232 mode, use distinct receive-only ports tapping master TX and slave TX
+on the same link. Both ports share serial parameters. There is one decoded
+log and CSV stream; raw output identifies the source direction.
 
 ## Output and file locations
 

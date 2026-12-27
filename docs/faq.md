@@ -4,6 +4,10 @@
 Use an adapter exposing a serial port and supporting the bus speed, framing and
 listen-only wiring. Driver and electrical compatibility are not guaranteed.
 
+**Can I sniff an RS232 link with separate TX/RX lines?**
+Yes. Select RS232 (dual RX) mode and tap master TX and slave TX using two
+receive-only adapters on the same connection. See the [GUI guide](gui.md).
+
 **Does ModbusSniffer send data?**  
 No Modbus requests are transmitted by the application. Using a live bus still
 requires a correctly configured passive connection. See [limitations](architecture.md).

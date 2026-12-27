@@ -21,6 +21,7 @@ sterownikami, panelami HMI i urządzeniami polowymi bez wysyłania zapytań.
 ## Możliwości
 
 - Dekodowanie zapytań, odpowiedzi i wyjątków Modbus RTU dla typowych kodów funkcji.
+- Pasywny nasłuch jednym portem RS485 lub dwoma portami RX jednej komunikacji RS232.
 - Chronologiczne logi w **Logs** i agregowane ramki w **Parsed Data**.
 - Konfiguracja portu, niestandardowej prędkości i odstępu między ramkami.
 - Zapis logów tekstowych, opcjonalnych danych HEX i wartości rejestrów do CSV.

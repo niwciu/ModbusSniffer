@@ -4,6 +4,10 @@
 Użyj adaptera udostępniającego port szeregowy, obsługującego prędkość, ramkowanie
 oraz podłączenie odbiorcze. Zgodność sterowników i elektryczna nie jest gwarantowana.
 
+**Czy można podsłuchiwać RS232 z osobnymi liniami TX/RX?**
+Tak, wybierz tryb RS232 (dual RX), podłącz dwa pasywne wejścia RX do TX
+mastera i TX slave'a tego samego połączenia. Szczegóły: [GUI](gui.md).
+
 **Czy ModbusSniffer wysyła dane?**  
 Aplikacja nie wysyła zapytań Modbus. Działająca magistrala nadal wymaga
 prawidłowego pasywnego podłączenia. Zobacz [ograniczenia](architecture.md).

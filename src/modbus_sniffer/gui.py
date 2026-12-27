@@ -22,6 +22,8 @@ from PyQt6.QtSerialPort import QSerialPortInfo
 import sys
 import platform
 from modbus_sniffer.serial_snooper import SerialSnooper
+from modbus_sniffer.dual_rx import DualSerialSnooper
+from modbus_sniffer.sniffer_utils import validate_capture_ports
 from modbus_sniffer.sniffer_utils import BAUDRATE_PRESETS, DEFAULT_BAUDRATE, MAX_BAUDRATE, normalize_sniffer_config
 from modbus_sniffer.main_logger import configure_logging
 from modbus_sniffer.csv_logger import CSVLogger
@@ -82,9 +84,13 @@ class SnifferWorker(QThread):
         raw_only,
         daily_file,
         log_to_file,
+        mode="rs485",
+        slave_port=None,
     ):
         super().__init__()
         self.port = port
+        self.mode = mode
+        self.slave_port = slave_port
         self.baud = baudrate
         self.parity = parity
         self.timeout = timeout
@@ -108,7 +114,10 @@ class SnifferWorker(QThread):
 
     def run(self):
         try:
-            with SerialSnooper(
+            dual = self.mode == "rs232"
+            port_options = {"slave_port": self.slave_port} if dual else {}
+            snooper_class = DualSerialSnooper if dual else SerialSnooper
+            with snooper_class(
                 main_logger=self.log,
                 port=self.port,
                 baud=self.baud,
@@ -119,10 +128,14 @@ class SnifferWorker(QThread):
                 csv_log=self.csv_log,
                 daily_file=self.daily_file,
                 data_handler=self.handle_parsed_data,
+                **port_options,
             ) as sniffer:
                 while self.running:
-                    data = sniffer.read_raw()
-                    sniffer.process_data(data)
+                    if dual:
+                        sniffer.capture_once()
+                    else:
+                        data = sniffer.read_raw()
+                        sniffer.process_data(data)
 
         except Exception as e:
             self.log.error(f"Serial capture failed on {self.port} at {self.baud} baud: {e}")
@@ -140,6 +153,7 @@ class GUIApp(QWidget):
         self.setGeometry(100, 100, 1400, 800)
 
         self.last_master = None
+        self.capture_mode = "rs485"
         self.last_ok_color = "blue"
 
         self.pastel_green = "#22F583"
@@ -161,6 +175,13 @@ class GUIApp(QWidget):
         self.settings_layout = QHBoxLayout()
         self.settings_layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
 
+        self.mode_input = QComboBox()
+        self.mode_input.addItem("RS485 (single RX)", "rs485")
+        self.mode_input.addItem("RS232 (dual RX)", "rs232")
+        self.mode_input.setToolTip("Capture one shared RS485 line or separate master and slave RS232 TX lines.")
+        self.settings_layout.addWidget(QLabel("Mode:"))
+        self.settings_layout.addWidget(self.mode_input)
+
         self.port_label = QLabel("Port:")
         self.port_input = QComboBox()
         self.port_input.setEditable(True)
@@ -172,23 +193,28 @@ class GUIApp(QWidget):
         #     for port in available_ports:
         #         self.port_input.addItem(port.systemLocation())
 
-        def refresh_serial_ports():
-            self.port_input.clear()
-            available_ports = QSerialPortInfo.availablePorts()
-            for port in available_ports:
-                system_location = port.systemLocation()
-                if platform.system() == "Windows" and system_location.startswith(
-                    "\\\\.\\"
-                ):
-                    clean_name = system_location.replace("\\\\.\\", "")
-                else:
-                    clean_name = system_location
-                self.port_input.addItem(clean_name)
+        def refresh_serial_ports(combo):
+            previous = combo.currentText()
+            other = self.slave_port_input if combo is self.port_input else self.port_input
+            combo.clear()
+            for port in QSerialPortInfo.availablePorts():
+                name = port.systemLocation()
+                if platform.system() == "Windows":
+                    name = name.removeprefix("\\\\.\\")
+                combo.addItem(name)
+            if previous:
+                combo.setCurrentText(previous)
+            elif other.currentText() and combo.currentText() == other.currentText() and combo.count() > 1:
+                combo.setCurrentIndex(1)
 
-        self.port_input.showPopup = lambda orig=self.port_input.showPopup: (
-            refresh_serial_ports(),
-            orig(),
-        )[1]
+        self.slave_port_label = QLabel("Slave RX:")
+        self.slave_port_input = QComboBox()
+        self.slave_port_input.setEditable(True)
+        self.slave_port_input.setMinimumWidth(150)
+        for combo in (self.port_input, self.slave_port_input):
+            combo.showPopup = lambda combo=combo, orig=combo.showPopup: (
+                refresh_serial_ports(combo), orig()
+            )[1]
 
         self.settings_layout.addWidget(
             self.port_label, alignment=Qt.AlignmentFlag.AlignRight
@@ -196,6 +222,18 @@ class GUIApp(QWidget):
         self.settings_layout.addWidget(
             self.port_input, alignment=Qt.AlignmentFlag.AlignLeft
         )
+
+        self.settings_layout.addWidget(self.slave_port_label)
+        self.settings_layout.addWidget(self.slave_port_input)
+
+        def update_mode():
+            dual = self.mode_input.currentData() == "rs232"
+            self.port_label.setText("Master RX:" if dual else "Port:")
+            self.slave_port_label.setVisible(dual)
+            self.slave_port_input.setVisible(dual)
+
+        self.mode_input.currentIndexChanged.connect(update_mode)
+        update_mode()
 
         self.baudrate_label = QLabel("Baudrate:")
         self.baudrate_input = QComboBox()
@@ -380,6 +418,8 @@ class GUIApp(QWidget):
 
     def start_sniffer(self):
         port = self.port_input.currentText()
+        mode = self.mode_input.currentData()
+        slave_port = self.slave_port_input.currentText() if mode == "rs232" else None
         baudrate = self.baudrate_input.currentText()
         parity_str = self.parity_input.currentText()
         timeout_input = self.timeout_input.text()
@@ -391,6 +431,7 @@ class GUIApp(QWidget):
         csv = self.csv_checkbox.isChecked()
 
         try:
+            validate_capture_ports(mode, port, slave_port)
             config = normalize_sniffer_config(
                 port=port,
                 baudrate=baudrate,
@@ -407,9 +448,14 @@ class GUIApp(QWidget):
             self.log_window.append(f"[ERROR] {exc}")
             return
 
+        if mode == "rs232":
+            config.update(mode=mode, slave_port=slave_port)
+        self.capture_mode = mode
+        self.last_master = None
+        ports = port if mode == "rs485" else f"{port} (master RX), {slave_port} (slave RX)"
         self.log_window.append(
             f"<span style='color:yellow'>[INFO] Starting sniffer on "
-            f"{config['port']}, {config['baudrate']}, {parity_str}, Timeout: {config['timeout'] * 1000:g} ms</span>"
+            f"{ports}, {config['baudrate']}, {parity_str}, Timeout: {config['timeout'] * 1000:g} ms</span>"
         )
 
         try:
@@ -422,6 +468,9 @@ class GUIApp(QWidget):
         self.sniffer_thread.finished.connect(self.sniffer_finished)
         self.start_btn.setEnabled(False)
         self.stop_btn.setEnabled(True)
+        self.mode_input.setEnabled(False)
+        self.port_input.setEnabled(False)
+        self.slave_port_input.setEnabled(False)
         self.sniffer_thread.start()
 
     def sniffer_finished(self):
@@ -430,15 +479,26 @@ class GUIApp(QWidget):
         if self.sender() is self.sniffer_thread:
             self.start_btn.setEnabled(True)
             self.stop_btn.setEnabled(False)
+            self.mode_input.setEnabled(True)
+            self.port_input.setEnabled(True)
+            self.slave_port_input.setEnabled(True)
 
     def stop_sniffer(self):
         if self.sniffer_thread:
             self.sniffer_thread.stop()
         self.start_btn.setEnabled(True)
         self.stop_btn.setEnabled(False)
+        self.mode_input.setEnabled(True)
+        self.port_input.setEnabled(True)
+        self.slave_port_input.setEnabled(True)
         self.log_window.append(
             "<span style='color:yellow'>[INFO] Sniffer stopped.</span>"
         )
+
+    def closeEvent(self, event):
+        if isinstance(self.sniffer_thread, QThread) and self.sniffer_thread.isRunning():
+            self.sniffer_thread.stop()
+        super().closeEvent(event)
 
     def clear_sniffer_view(self):
         print("cleared")
@@ -474,6 +534,12 @@ class GUIApp(QWidget):
                 log_entry = f"<span style='color:{self.pastel_green}'>{log_entry}</span>"
             # add separation after slave log
             log_entry += "<br>"
+
+        # Directional capture knows whether a master frame expects a reply.
+        if self.capture_mode == "rs232" and "Master\t" in log_entry:
+            self.last_master = "no response"
+        elif self.capture_mode == "rs232" and "Broadcast\t" in log_entry:
+            self.last_master = None
 
         # Add log to gui log wiev tab
         self.log_window.append(log_entry)

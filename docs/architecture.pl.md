@@ -1,6 +1,6 @@
 # Przechwytywanie i architektura
 
-Aplikacja otwiera port szeregowy do pasywnego podsłuchu. Gromadzi bajty do
+W domyślnym trybie RS485 aplikacja otwiera port szeregowy do pasywnego podsłuchu. Gromadzi bajty do
 timeoutu odczytu, następnie przekazuje dane do trwałego parsera RTU.
 Parser weryfikuje możliwe długości zapytań/odpowiedzi oraz CRC, dekoduje
 obsługiwane ramki i zachowuje stan oczekującej transakcji pomiędzy odczytami.
@@ -34,6 +34,23 @@ Gdy dostępne jest zapytanie, odpowiedź jest z nim kojarzona. Broadcast do
 jednostki 0 nie powinien otrzymać odpowiedzi. Format to RTU, nie ASCII ani TCP.
 Inne funkcje standardowe lub producenta mogą być widoczne jako raw lub
 ignorowane bajty.
+
+## RS232 Dual RX
+
+Dwa niezależne odbiorniki pasywnie nasłuchują TX mastera i TX slave'a
+w jednym połączeniu pełnodupleksowym RS232. Bufory i walidacja długości/CRC
+są niezależne; wspólny dekoder zna kierunek i kojarzy odpowiedź z jednym
+oczekującym zapytaniem (ID, funkcja, długość lub echo). Surowe bajty nie są
+łączone między portami. Bufor kolejności 50 ms kompensuje możliwe
+przestawienie zdarzeń przez USB/system. Kolejność na każdym porcie pozostaje
+zachowana. Nowe zapytanie zastępuje niezrealizowane poprzednie; broadcast
+nie oczekuje odpowiedzi. Niedopasowane odpowiedzi są widoczne w logach
+i tabeli, ale nie powodują zapisu niewiarygodnych danych do CSV.
+
+Odbiór USB nie gwarantuje kolejności na przewodzie ani pomiarów czasu
+transakcji: opóźnienie powyżej okna 50 ms i brak ramek mogą uniemożliwić
+jednoznaczne powiązanie, zwłaszcza dla kolejnych odczytów o identycznym ID,
+funkcji i długości.
 
 ## Ograniczenia
 

@@ -10,7 +10,9 @@ Uruchom `modbus-sniffer-gui` lub pobrane binarium GUI.
 
 | Pole | Znaczenie |
 | --- | --- |
-| Port | Wybierz port lub wpisz jego nazwę ręcznie; otwarcie listy odświeża porty. |
+| Mode | Domyślny RS485 (single RX) lub RS232 (dual RX). |
+| Port / Master RX | Wybierz port lub wpisz nazwę; w RS232 odczep TX mastera. |
+| Slave RX | Drugi, odrębny port widoczny tylko w trybie RS232 (odczep TX slave'a). |
 | Baudrate | Domyślnie 9600. Wybierz wartość z listy albo wpisz dodatnią liczbę całkowitą. |
 | Parity | none (domyślnie GUI), even, odd; ustaw zgodnie z magistralą. |
 | Serial Timeout | Puste = Auto; w przeciwnym razie dodatnia skończona liczba w milisekundach, również ułamkowa. |
@@ -30,6 +32,14 @@ przyjmuje 3,5 znaku UART:
 Przy 4800 baud Auto to około 7,29 ms dla 8N1 lub 8,02 ms dla 8E1/8O1.
 Timeout odczytu/odstępu między ramkami **nie jest** limitem czasu odpowiedzi
 slave. Opóźnienia USB, systemu i buforowanie wpływają na granice ramek.
+
+W RS232 użyj dwóch pasywnych adapterów odbiorczych w tej samej komunikacji
+RTU; nie łącz ze sobą linii TX/RX. Oba porty mają identyczne ustawienia
+prędkości, parzystości i odstępu ramek. Aplikacja łączy zdekodowane ramki
+w jednym widoku Logs i Parsed Data oraz zapisuje wspólne pliki. Kierunek
+FC05/FC06 jest znany dzięki osobnym portom. Niezidentyfikowane odpowiedzi
+są oznaczane jako Unmatched RX, bez zgadywania adresu i bez zapisu
+niepotwierdzonych wartości do CSV.
 
 ## Opcje logowania
 

@@ -51,6 +51,69 @@ class ModbusParser:
             self.trashdataf = ""
         return buffer
 
+    def decode_directed_frame(self, data, direction, matched=True):
+        """Decode one CRC-validated ADU from a direction-labelled RS232 port.
+
+        The dual-port merger determines direction and response association;
+        the existing single-port parser keeps its inference behavior.
+        """
+        from modbus_sniffer.dual_rx import frame_length
+
+        if direction not in ("master", "slave"):
+            raise ValueError("Invalid RTU direction")
+        length = frame_length(data, direction)
+        if not length or length != len(data) or not self._valid_frame_length(data, 0, length):
+            return None
+        sid, fc = data[:2]
+        handlers = {
+            1: (self._handle_read_bits, self._handle_read_bits_response),
+            2: (self._handle_read_bits, self._handle_read_bits_response),
+            3: (self._handle_read_registers, self._handle_read_registers_response),
+            4: (self._handle_read_registers, self._handle_read_registers_response),
+            5: (self._handle_write_single, self._handle_write_single_response),
+            6: (self._handle_write_single, self._handle_write_single_response),
+            15: (self._handle_write_multiple, self._handle_write_multiple_response),
+            16: (self._handle_write_multiple, self._handle_write_multiple_response),
+            23: (self._handle_read_write, self._handle_read_write_response),
+        }
+        handler = self._handle_exception if fc >= 0x80 else handlers[fc][direction == "slave"]
+        self.bufferIndex = 2
+        unmatched = direction == "slave" and not matched
+        saved_pending, saved_csv = self.pendingRequests, self.csv_logger
+        self._directed_unmatched = unmatched
+        self._directed_direction = direction
+        self._directed_broadcast = direction == "master" and sid == 0
+        pending = saved_pending.get((sid, fc))
+        if unmatched:
+            self.pendingRequests = {}
+            self.csv_logger = None
+        elif direction == "slave" and fc in (15, 16):
+            # In dual mode the echoed range is definitive; retain the actual
+            # values from its matched request rather than an empty CSV record.
+            self.csv_logger = None
+        try:
+            result = handler(data, 0, sid, fc)
+        finally:
+            self.pendingRequests, self.csv_logger = saved_pending, saved_csv
+            self._directed_unmatched = self._directed_broadcast = False
+            self._directed_direction = None
+        if result is not None:
+            if direction == "slave" and matched and pending:
+                if fc in (1, 2):
+                    result["data_address"] = pending["data_address"]
+                    result["data_qty"] = pending["data_qty"]
+                elif fc in (15, 16):
+                    qty = pending["data_qty"]
+                    values = pending["data"]
+                    if fc == 15:
+                        values = [(values[i // 8] >> (i % 8)) & 1 for i in range(qty)]
+                    self._log_csv(result["timestamp"], sid, "WRITE", pending["data_address"], qty, values)
+            if not unmatched:
+                self._update_pending_request(result)
+            if self.on_parsed:
+                self.on_parsed(result)
+        return result
+
     def _get_handler(self, fc):
         def wrapper(request_handler, response_handler):
             def dynamic_handler(buffer, start, sid, fc):
@@ -171,7 +234,9 @@ class ModbusParser:
     def _log_raw(self, buffer, start, end):
         if self.raw_log:
             raw_message = " ".join(f"{b:02x}" for b in buffer[start:end])
-            self.log.info(f"Raw Message: {raw_message}")
+            direction = getattr(self, "_directed_direction", None)
+            label = f"Raw {direction} RX message" if direction else "Raw Message"
+            self.log.info(f"{label}: {raw_message}")
 
     def _validate_crc(self, buffer, end):
         if end + 1 >= len(buffer):
@@ -180,6 +245,10 @@ class ModbusParser:
         return crc == self.calcCRC16(buffer, end)
 
     def _log_data(self, msg):
+        if getattr(self, "_directed_unmatched", False):
+            msg = msg.replace("Slave\t", "Unmatched RX\t")
+        elif getattr(self, "_directed_broadcast", False):
+            msg = msg.replace("Master\t", "Broadcast\t")
         self.log.info(msg)
 
     def _log_csv(self, timestamp, sid, op, addr, qty, values):
